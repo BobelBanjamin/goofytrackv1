@@ -446,6 +446,9 @@
       if (acc.id !== out.id || acc.verified !== out.verified || JSON.stringify(acc.badges) !== JSON.stringify(badges) || JSON.stringify(acc.places) !== JSON.stringify(placesWon) || acc.recovery !== recovery || JSON.stringify(acc.unlocks) !== JSON.stringify(unlocks)) {
         acc.id = out.id; acc.verified = out.verified; acc.badges = badges; acc.places = placesWon; acc.recovery = recovery; acc.unlocks = unlocks; saveAccount();
       }
+      // the Goofy Coins (2.27, apex-economy.js): the balance and the items owned, kept for the next start; the gains
+      // since the last presence, announced; an older server says nothing (nothing is locked then)
+      if (out.eco && typeof out.eco === 'object') economyChanged(acc, out.eco, Array.isArray(out.news) ? out.news : []);
       // the account renamed by the team (RENAMED_ACCOUNTS of the server): its new name, the old one kept for its keys
       if (typeof out.name === 'string' && out.name && out.name !== acc.name) {
         acc.keyName = typeof out.keyName === 'string' && out.keyName ? out.keyName : keyNameOfAccount(acc);
@@ -611,6 +614,20 @@
     })().catch(e => { console.warn('GoofyTrack profile: car thumbnail', e); thumbnails.delete(style); return null; }));
     return thumbnails.get(style);
   }
+  // any car style seen from a given point (2.27, apex-economy.js: an item of a crate on the player's car):
+  // view { position: [x, y, z], look: [x, y, z], zoom }; a data URL, or null when it cannot be drawn yet
+  const views = new Map();
+  function carImage(style, view) {
+    const key = style + '|' + JSON.stringify(view);
+    if (!views.has(key)) views.set(key, (async () => {
+      const V = gameModule(THREE).Pq0;
+      const url = await gameModule(CAR_THUMBNAIL).F(gameModule(CAR_STYLE).A.deserializeSafe(style), { addCancelCallback() {} },
+        { position: new V(...view.position), look: new V(...view.look), zoom: view.zoom });
+      if (!url || await blank(url)) { views.delete(key); return null; }
+      return url;
+    })().catch(e => { console.warn('GoofyTrack: car image', e); views.delete(key); return null; }));
+    return views.get(key);
+  }
   // an image with nothing drawn on it (the car's models not loaded yet)
   const blank = url => new Promise(resolve => {
     const img = new Image();
@@ -672,6 +689,30 @@
   // timedMetres: the metres driven while the time was counted too (the average speed), the time came after the distance
   // vmax: the top speed. It took over from topKmh, counted before the TGV badge existed (speed tests gave it badges
   // never driven for): topKmh is no longer read (the card still shows vmax under that name, countedStats)
+  // ---------------------------------------------------------------- the Goofy Coins (2.27)
+  // The server keeps the coins and the items (server/economy.js); this keeps its last word (account.eco: the garage
+  // locks what is not owned, apex-rarity.js) and tells apex-economy.js ('apex-economy' events: { eco, news }).
+  function economyChanged(acc, eco, news = []) {
+    if (account !== acc) return;
+    if (JSON.stringify(acc.eco) !== JSON.stringify(eco)) { acc.eco = eco; saveAccount(); }
+    window.dispatchEvent(new CustomEvent('apex-economy', { detail: { eco, news } }));
+  }
+  // a request of apex-economy.js, with the account's session; its answers that carry the balance update it
+  async function economyCall(method, path, body = null) {
+    const acc = account;
+    if (acc == null) throw new HttpError(401, tr('Connectez-vous à votre compte GoofyTrack.', 'Log in to your GoofyTrack account.'));
+    let out;
+    try { out = await call(method, path, body, acc.session); } catch (e) {
+      if (e.status === 402) throw new HttpError(402, tr('Pas assez de GC.', 'Not enough GC.'));
+      if (e.status === 409 && path === '/account/chest') throw new HttpError(409, tr('Coffre du jour déjà ouvert : revenez demain.', 'Crate of the day already opened: come back tomorrow.'));
+      throw e;
+    }
+    if (out && typeof out.coins === 'number' && Array.isArray(out.inv)) {
+      const { items, item, gained, gains, kept, counted, ...eco } = out;
+      economyChanged(acc, eco);
+    }
+    return out;
+  }
   const STATS_EVERY = 60000;
   const zero = () => ({ metres: 0, timedMetres: 0, seconds: 0, vmax: 0, finishes: 0, races: 0, wins: 0, podiums: 0, places: 0, tournaments: 0, entered: 0,
     gps: 0, gpWins: 0, ends: 0, endWins: 0, tGps: 0, tGpWins: 0, tEnds: 0, tEndWins: 0 });
@@ -960,18 +1001,157 @@
         keyBox.title = tr('Touche fixe', 'Fixed key');
         box.appendChild(row);
       }
-      const note = document.createElement('p');
-      note.className = 'apex-shortcut-note';
-      note.textContent = tr('En partie, le bouton ☰ en haut à droite ouvre aussi le profil, les amis, le garage et les livrées.', 'In a game, the ☰ button at the top right also opens the profile, the friends, the garage and the liveries.');
-      box.appendChild(note);
     },
   };
 
-  // ---------------------------------------------------------------- a time of a track's leaderboard (2.26)
-  // A click on another player's time asks what to do (patch_bundle.js): race their ghost (the game's own pick, up to 10
-  // at once: toggle) or see their GoofyTrack profile, found by the board's token hash, else by their name. Your own time
-  // is picked at once, as before.
+  // ---------------------------------------------------------------- a time of a track's leaderboard (2.27)
+  // On a track's page (track-info-ui), the times of the board drive a panel above "Watch" (patch_bundle.js):
+  //   one time   a click focuses a time (the row lights up; a second click lets it go): the panel offers its player's
+  //              profile and a replay of that time, and Play becomes "Race this ghost". "Watch" plays your own record.
+  //   many       "Watch several times": the clicks pick up to 10 times, "Watch" replays them all together (and Play
+  //              races them all); "Back" (or Escape) leaves the mode.
+  // The picks are the game's own (toggle: its list of opponents, which Play and Watch read), kept here by recording.
+  // Elsewhere (no track page), a click on another player's time still asks in a small box (boardPopup).
   const MAX_GHOSTS = 10;               // the game's own limit
+  let ghosts = null;                   // { panel, box, mode: 'one' | 'many', focus: { entry, toggle } | null, picked: Map(id -> toggle), watchOne }
+  const trackPanel = () => document.querySelector('#ui .track-info-ui > .side-panel');
+  function ghostState() {
+    const panel = trackPanel();
+    if (panel == null) { ghosts = null; return null; }
+    if (ghosts == null || ghosts.panel !== panel || !ghosts.box.isConnected) {
+      ghosts?.box.remove();
+      const watch = panel.querySelector(':scope > .button.watch'), play = panel.querySelector(':scope > .button.play');
+      if (watch == null || play == null) return null;
+      panel.classList.add('apex-ghosts');
+      const box = document.createElement('div');
+      box.className = 'apex-ghost-panel';
+      panel.insertBefore(box, watch);
+      ghosts = { panel, box, watch, play, mode: 'one', focus: null, picked: new Map(), watchOne: false,
+        labels: { watch: buttonLabel(watch), play: buttonLabel(play) }, profile: null };
+      renderGhosts();
+    }
+    return ghosts;
+  }
+  // the game's buttons: an icon and a text node (the text first)
+  const buttonLabel = b => [...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE)?.data || '';
+  function setButtonLabel(b, text) {
+    const node = [...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE);
+    if (node == null) b.prepend(document.createTextNode(text)); else if (node.data !== text) node.data = text;
+  }
+  function clearPicked(g) {
+    for (const toggle of g.picked.values()) toggle();   // the game's toggle: picked, so it takes it off
+    g.picked.clear();
+  }
+  function setGhostMode(mode) {
+    const g = ghostState();
+    if (g == null) return;
+    clearPicked(g);
+    g.focus = null;
+    g.mode = mode;
+    renderGhosts();
+  }
+  function boardEntry(entry, toggle) {
+    const g = ghostState();
+    if (g == null) return boardPopup(entry, toggle);
+    const id = entry.recordingId;
+    // what the game has picked comes first (a pick of an older row of the board, kept by recording)
+    if (entry.selected && !g.picked.has(id)) g.picked.set(id, toggle);
+    if (!entry.selected) g.picked.delete(id);
+    if (g.mode === 'many') {
+      if (entry.selected) { toggle(); g.picked.delete(id); }
+      else if (g.picked.size < MAX_GHOSTS && !entry.full) { toggle(); g.picked.set(id, toggle); }
+      else g.box.querySelector('.hint')?.classList.add('warn');
+    } else if (g.focus != null && g.focus.entry.recordingId === id) {
+      clearPicked(g);
+      g.focus = null;
+    } else {
+      clearPicked(g);
+      toggle();
+      g.picked.set(id, toggle);
+      g.focus = { entry, toggle };
+    }
+    renderGhosts();
+  }
+  // "Watch" (patch_bundle.js): the times it replays; none is your own record
+  function boardWatch(list) {
+    const g = ghosts;
+    if (g == null || g.panel !== trackPanel()) return list;
+    if (g.mode === 'many' || g.watchOne) { g.watchOne = false; return list; }
+    return [];
+  }
+  function watchFocused() {
+    const g = ghostState();
+    if (g?.focus == null) return;
+    g.watchOne = true;
+    g.watch.disabled = false;
+    g.watch.click();
+    g.watchOne = false;
+  }
+  function renderGhosts() {
+    const g = ghosts;
+    if (g == null) return;
+    const box = g.box;
+    box.textContent = '';
+    if (g.mode === 'many') {
+      el(box, 'div', 'title', tr('Regarder plusieurs chronos', 'Watch several times'));
+      el(box, 'p', 'hint', g.picked.size === 0
+        ? tr(`Choisissez jusqu'à ${MAX_GHOSTS} chronos dans le classement à gauche, puis cliquez sur Regarder.`, `Pick up to ${MAX_GHOSTS} times on the board on the left, then click Watch.`)
+        : g.picked.size >= MAX_GHOSTS
+          ? tr(`${MAX_GHOSTS} chronos choisis : c'est le maximum.`, `${MAX_GHOSTS} times picked: that is the most.`)
+          : tr(`${g.picked.size} chrono${g.picked.size > 1 ? 's' : ''} choisi${g.picked.size > 1 ? 's' : ''} (jusqu'à ${MAX_GHOSTS}).`, `${g.picked.size} time${g.picked.size > 1 ? 's' : ''} picked (up to ${MAX_GHOSTS}).`));
+      el(box, 'button', 'button back', tr('Retour', 'Back')).addEventListener('click', () => setGhostMode('one'));
+    } else if (g.focus != null) {
+      const entry = g.focus.entry;
+      el(box, 'div', 'title', tr('Chrono sélectionné', 'Selected time'));
+      const head = el(box, 'div', 'who');
+      el(head, 'span', 'name', (entry.nickname || '?') + (entry.isSelf ? tr(' (vous)', ' (you)') : ''));
+      const off = el(head, 'button', 'off', '✕');
+      off.title = tr('Désélectionner', 'Deselect');
+      off.addEventListener('click', () => setGhostMode('one'));
+      const row = el(box, 'div', 'row');
+      const profile = el(row, 'button', 'button', tr('Voir le profil', 'See the profile'));
+      el(row, 'button', 'button', tr('Regarder le chrono', 'Watch the time')).addEventListener('click', watchFocused);
+      if (g.profile?.id !== entry.recordingId) {
+        const lookup = g.profile = { id: entry.recordingId, player: undefined };
+        findBoardPlayer(entry).then(player => { lookup.player = player; if (ghosts === g && g.profile === lookup) renderGhosts(); });
+      }
+      const player = g.profile.player;
+      profile.disabled = player == null;
+      if (player === undefined) profile.textContent = tr('Recherche du profil…', 'Looking for the profile…');
+      else if (player === null) profile.textContent = tr('Pas de compte GoofyTrack', 'No GoofyTrack account');
+      else profile.addEventListener('click', () => openPlayer(player.id));
+    } else {
+      el(box, 'div', 'title', tr('Fantômes', 'Ghosts'));
+      el(box, 'p', 'hint', tr('Cliquez sur un chrono du classement pour affronter son fantôme, voir le profil du joueur ou regarder sa course.',
+        'Click a time on the board to race its ghost, see the player\'s profile or watch the run.'));
+      el(box, 'button', 'button many', tr('Regarder plusieurs chronos', 'Watch several times')).addEventListener('click', () => setGhostMode('many'));
+    }
+    syncGhostButtons();
+  }
+  // the game's Watch and Play: their text and state follow the mode (the game resets Watch's state as its picks change)
+  function syncGhostButtons() {
+    const g = ghosts;
+    if (g == null) return;
+    if (g.mode === 'many') {
+      const n = g.picked.size;
+      setButtonLabel(g.watch, n > 0 ? tr(`Regarder (${n})`, `Watch (${n})`) : g.labels.watch);
+      g.watch.disabled = n === 0;
+      setButtonLabel(g.play, n > 0 ? tr(`Affronter (${n})`, `Race (${n})`) : g.labels.play);
+    } else {
+      setButtonLabel(g.watch, tr('Regarder mon chrono', 'Watch my time'));
+      g.watch.disabled = g.watch.dataset.apexOwn !== '1';
+      setButtonLabel(g.play, g.focus != null ? tr('Affronter ce fantôme', 'Race this ghost') : g.labels.play);
+    }
+  }
+  setInterval(() => { if (ghostState() != null) syncGhostButtons(); }, 250);
+  // Escape lets the focused time go, or leaves "many", before it leaves the track's page
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || ghosts == null || overlay != null || boardPick != null || ghosts.panel !== trackPanel()) return;
+    if (ghosts.mode !== 'many' && ghosts.focus == null) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    setGhostMode('one');
+  }, true);
   let boardPick = null;
   function closeBoardPick() {
     boardPick?.remove();
@@ -987,7 +1167,7 @@
   const findBoardPlayer = entry => (entry.userId
     ? call('GET', '/account/player?hash=' + encodeURIComponent(entry.userId), null, account?.session).catch(() => null)
     : Promise.resolve(null)).then(player => player || (entry.nickname ? fetchPlayer(entry.nickname) : null));
-  function boardEntry(entry, toggle) {
+  function boardPopup(entry, toggle) {
     const ui = document.getElementById('ui');
     if (entry.isSelf || ui == null) return toggle();
     closeBoardPick();
@@ -2247,6 +2427,19 @@
     const country = el(who, 'div', 'country');
     if (v.countryCode) { flag(country, v.countryCode); el(country, 'span', null, countryName(v.countryCode)); }
     el(who, 'span', 'player-id', idText(v.id));
+    // their car in the garage, where you can turn round it (apex-livery.js); back to this profile after
+    if (!v.self && typeof v.carStyle === 'string' && v.carStyle && window.ApexGarage?.view) {
+      const visit = el(who, 'button', 'garage-visit', tr('Explorer son garage', 'Explore their garage'));
+      visit.insertAdjacentHTML('afterbegin', '<img src="images/customize.svg" alt="">');
+      const allowed = window.ApexGarage.viewAllowed?.() !== false;
+      visit.disabled = !allowed;
+      visit.title = allowed ? tr('Voir sa voiture sous tous les angles', 'See their car from every side') : tr('Pas pendant une course ni un tournoi', 'Not during a race or a tournament');
+      visit.addEventListener('click', () => {
+        const id = v.id, from = viewingFrom;
+        close();
+        if (!window.ApexGarage.view(v.carStyle, v.nickname, () => openPlayer(id, from))) openPlayer(id, from);
+      });
+    }
     const closeButton = el(header, 'button', 'close', '✕');
     closeButton.title = tr('Fermer', 'Close');
     closeButton.addEventListener('click', close);
@@ -2674,6 +2867,14 @@
   color: var(--apx-fg, #f3f5f8); background-color: var(--apx-ink-700, #222835);
 }
 #ui .apex-account span.player-id { display: inline-block; padding: 3px 10px; border-radius: var(--apx-r-pill, 999px); }
+#ui .apex-account .garage-visit {
+  display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 14px; border: none; border-radius: var(--apx-r-pill, 999px); cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--apx-fg, #f3f5f8); background-color: var(--apx-fill, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09));
+}
+#ui .apex-account .garage-visit:hover:not(:disabled) { background-color: var(--apx-accent, #f20d16); color: var(--apx-accent-ink, #fff); }
+#ui .apex-account .garage-visit:disabled { cursor: default; opacity: 0.45; }
+#ui .apex-account .garage-visit img { width: 18px; height: 18px; filter: brightness(0) invert(1); }
 #ui .apex-account .made { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 #ui .apex-account .made .chip, #ui .apex-account .tag {
   padding: 5px 12px; border-radius: var(--apx-r-pill, 999px); font-size: 13px;
@@ -2797,13 +2998,39 @@
   padding: 2px 7px; border-radius: 5px; font-family: inherit; font-size: 12px; font-weight: 700;
   color: var(--apx-fg-muted, rgba(243, 245, 248, 0.75)); box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.25));
 }
-#ui .apex-shortcut-note { margin: 2px 20px 14px; font-size: 16px; text-align: left; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.62)); }
 #ui .apex-tutorial-done {
   position: absolute; left: 50%; bottom: 120px; z-index: 102; transform: translateX(-50%); padding: 16px 34px; border: none; cursor: pointer;
   border-radius: var(--apx-r-pill, 999px); pointer-events: auto; font-family: var(--apx-font, sans-serif); font-size: 22px; font-weight: 800;
   color: var(--apx-accent-ink, #fff); background-color: var(--apx-accent, #f20d16); box-shadow: var(--apx-shadow, 0 18px 50px rgba(0, 0, 0, 0.45));
   animation: apex-alert-in 0.3s ease-out;
 }
+#ui .track-info-ui > .side-panel.apex-ghosts > .opponents-title,
+#ui .track-info-ui > .side-panel.apex-ghosts > .opponents-container { display: none; }
+#ui .track-info-ui > .side-panel > .apex-ghost-panel {
+  display: flex; flex-direction: column; gap: 8px; margin: auto 12px 12px; padding: 14px; border-radius: var(--apx-r-lg, 14px);
+  font-family: var(--apx-font, sans-serif); color: var(--apx-fg, #f3f5f8); background-color: var(--apx-fill, rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09));
+}
+#ui .track-info-ui > .side-panel > .apex-ghost-panel ~ .button.watch { margin-top: 0; }
+#ui .leaderboard-ui > .container > button.main.selected { box-shadow: inset 0 0 0 2px var(--apx-accent, #f20d16); }
+#ui .apex-ghost-panel .title {
+  font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; text-align: center; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.62));
+}
+#ui .apex-ghost-panel .hint { margin: 0; font-size: 15px; line-height: 1.35; text-align: center; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.75)); }
+#ui .apex-ghost-panel .hint.warn { color: var(--apx-accent, #f20d16); }
+#ui .apex-ghost-panel .who { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#ui .apex-ghost-panel .who .name { font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
+#ui .apex-ghost-panel .who .off {
+  width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; cursor: pointer; font: inherit; font-size: 13px;
+  color: var(--apx-fg-muted, rgba(243, 245, 248, 0.75)); background-color: var(--apx-fill, rgba(255, 255, 255, 0.08));
+}
+#ui .apex-ghost-panel .who .off:hover { color: var(--apx-fg, #f3f5f8); }
+#ui .apex-ghost-panel .row { display: flex; gap: 8px; }
+#ui .apex-ghost-panel .row > .button { flex: 1 1 0; min-width: 0; }
+#ui .apex-ghost-panel .button {
+  margin: 0; height: 44px; padding: 0 12px; border-radius: var(--apx-r-md, 12px); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+#ui .apex-ghost-panel .button:disabled { cursor: default; opacity: 0.5; }
 #ui .apex-board-pick {
   position: absolute; inset: 0; z-index: 103; display: flex; align-items: center; justify-content: center; pointer-events: auto;
   background-color: rgba(8, 10, 14, 0.55); font-family: var(--apx-font, sans-serif);
@@ -2859,6 +3086,7 @@
   window.ApexAccount = {
     ready, sync, open,
     boardEntry,                              // a time of a leaderboard clicked (patch_bundle.js, 2.26)
+    boardWatch,                              // the times a track page's Watch replays (patch_bundle.js, 2.27)
     driving: tutorialFrame,                  // the car being driven, every frame (patch_bundle.js): the tutorial's end, the in-game badge
     shortcuts,                               // GoofyTrack's shortcuts, in the settings menu (patch_bundle.js)
     presence: () => sendPresence(),          // the room changed (apex-lobby.js): friends see it at once
@@ -2881,6 +3109,14 @@
     },
     // the garage's unlockable items this account owns (apex-rarity.js), as the server last said
     get unlocks() { return Array.isArray(account?.unlocks) ? account.unlocks : []; },
+    // the Goofy Coins (2.27): the balance as the server last said ({ coins, frags, free, inv, rules... } or null), the
+    // items owned ('pattern:12'..., null while unknown: nothing locked), and the requests of apex-economy.js
+    get economy() { return account?.eco ?? null; },
+    get inventory() { return Array.isArray(account?.eco?.inv) ? account.eco.inv : null; },
+    economyCall,
+    carImage,                                // a car style drawn from a point of view (apex-economy.js)
+    // a creator gives coins to a player by number, or takes some (from the console: ApexAccount.giveCoins(42, 500))
+    giveCoins: (id, coins) => economyCall('POST', '/account/coins', { id, coins }),
     // a creator gives an unlockable item to a player by number, or takes it back (from the console:
     // ApexAccount.unlock('mp4_7a', 42) or ApexAccount.unlock('mp4_7a', 42, false)); the server checks who asks
     unlock: async (item, id, give = true) => {

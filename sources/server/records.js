@@ -53,7 +53,7 @@ const sha256 = text => crypto.createHash('sha256').update(text).digest('hex');
 const HEX64 = /^[0-9a-f]{64}$/;
 
 function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = process.env.GIST_ID,
-  file = process.env.RECORDS_FILE || path.join(__dirname, 'records.json'), log = console.log } = {}) {
+  file = process.env.RECORDS_FILE || path.join(__dirname, 'records.json'), log = console.log, onRecord = () => {} } = {}) {
   // tracks: trackId -> [{ id, userId, nickname, countryCode, carStyle, frames, recording, time }]
   // keys:   userId -> sha256(secret)
   // styles: trackId -> userId -> [frames, carStyle], the car of each player's best run on the official boards
@@ -208,6 +208,7 @@ function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = proces
     if (entries.length > MAX_ENTRIES_PER_TRACK) entries.length = MAX_ENTRIES_PER_TRACK;
     scheduleSave();
     log(`records: ${nickname} ${frames} ms on ${trackId.slice(0, 8)} (P${positionOf(entries, userId)})`);
+    try { onRecord(userId, trackId); } catch (e) { console.error('records: onRecord', e); }   // a personal best: coins (economy.js)
     return [200, { uploadId: entry.id, previousPosition, newPosition: positionOf(entries, userId) }];
   }
 

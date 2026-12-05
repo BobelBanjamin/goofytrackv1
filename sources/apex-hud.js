@@ -300,7 +300,7 @@
       const dt = state.frames - statFrames, kmh = Math.abs(state.speedKmh);
       statFrames = state.frames;
       if (dt > 0 && dt < 500 && state.finishFrames == null) window.ApexStats?.drive(kmh / 3.6 * dt / 1000, dt / 1000, kmh);
-      if (state.finishFrames != null && !statFinished) { window.ApexStats?.finish(); window.ApexTournament?.finished(state.finishFrames); }
+      if (state.finishFrames != null && !statFinished) { window.ApexStats?.finish(); window.ApexTournament?.finished(state.finishFrames); window.ApexEconomy?.finished(ctx.track); }   // and the coins of a track finished (2.27, apex-economy.js)
       statFinished = state.finishFrames != null;
       if (++frame % 2 === 0) {                 // 30 redraws per second are plenty for both widgets
         if (map) drawMap(self);

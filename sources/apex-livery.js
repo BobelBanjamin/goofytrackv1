@@ -232,7 +232,7 @@
   }
   function openQuick() {
     const ui = document.getElementById('ui');
-    if (ui == null) return;
+    if (ui == null || viewing != null) return;
     closeQuick();
     quick = document.createElement('div');
     quick.className = 'apx-quick-livery';
@@ -294,33 +294,98 @@
   let over = null;                     // { car, hidden: [elements of the game's interface] } while the garage is up
   const garageAllowed = () => over == null && !window.apexGarageOpen && driving() && typeof window.apexOpenGarage === 'function'
     && !window.ApexRoom?.garageLocked?.() && !window.ApexTournament?.active?.();
-  function openGarageOver() {
-    if (!garageAllowed()) return false;
-    const ui = document.getElementById('ui'), car = liveCar;
+  // A visit (2.27): another player's car, from their profile (apex-account.js, "Explore their garage"). The same garage,
+  // from the menus too, showing their car (ApexLivery.garage: api.show, which leaves the garage unchanged, so nothing
+  // is saved) with your liveries put away and only a "Back" bar on screen: the camera turns round the car as usual.
+  let viewing = null;                  // { style, name, back } during a visit
+  // A showcase (2.27): the player's own garage, their car and the two other liveries parked beside it, with none of the
+  // garage's interface: the crates open there (apex-economy.js puts its scene on top, opened(); leave() goes back).
+  // { showcase: true, opened, back }
+  const viewAllowed = () => over == null && !window.apexGarageOpen && typeof window.apexOpenGarage === 'function'
+    && !window.ApexRoom?.garageLocked?.() && !window.ApexTournament?.active?.();
+  function openGarageOver(view = null) {
+    if (view != null ? !viewAllowed() : !garageAllowed()) return false;
+    const ui = document.getElementById('ui'), car = driving() ? liveCar : null;
     closeQuick();
     const before = ui ? [...ui.children].filter(e => e.style.display !== 'none') : [];
     over = { car, hidden: [] };
+    viewing = view;
     window.apexGarageOpen = true;
-    try { car.isPaused = true; car.audioVolume = 0; } catch (e) { /* not a car */ }
+    if (car != null) try { car.isPaused = true; car.audioVolume = 0; } catch (e) { /* not a car */ }
     window.ApexRoom?.muteRemotes?.(true);
     window.apexOpenGarage(() => {
       // the game's interface waits under the garage
       for (const e of before) if (e.isConnected) { e.style.display = 'none'; over.hidden.push(e); }
+      if (viewing?.showcase) { ui?.classList.add('apex-garage-visit'); try { viewing.opened?.(); } catch (e) { console.warn('GoofyTrack garage: showcase', e); } }
+      else if (viewing != null) visitBar();
     }, () => {
-      const was = over;
+      const was = over, seen = viewing;
       over = null;
+      viewing = null;
       window.apexGarageOpen = false;
+      ui?.classList.remove('apex-garage-visit');
+      ui?.querySelector(':scope > .apx-visit-bar')?.remove();
       for (const e of was.hidden) e.style.display = '';
       window.ApexRoom?.muteRemotes?.(false);
-      try {
-        const style = window.GoofyGame?.profiles.getCurrentUserProfile().carStyle;
-        if (style) { was.car.setCarStyle(style); window.ApexRoom?.carStyle?.(style.serialize()); }
-        was.car.audioVolume = 1;
-      } catch (e) { console.warn('GoofyTrack garage: back to the game', e); }
-      window.ApexRoom?.garageClosed?.();
+      if (was.car != null) {
+        try {
+          const style = window.GoofyGame?.profiles.getCurrentUserProfile().carStyle;
+          if (style) { was.car.setCarStyle(style); window.ApexRoom?.carStyle?.(style.serialize()); }
+          was.car.audioVolume = 1;
+        } catch (e) { console.warn('GoofyTrack garage: back to the game', e); }
+        window.ApexRoom?.garageClosed?.();
+      }
+      if (seen?.back) setTimeout(seen.back, 0);
     });
     return true;
   }
+  // the visit's bar: whose garage, and Back (the garage's own Quit, hidden: nothing changed, so it asks nothing)
+  function visitBar() {
+    const ui = document.getElementById('ui');
+    if (ui == null) return;
+    ui.classList.add('apex-garage-visit');
+    const bar = document.createElement('div');
+    bar.className = 'apx-visit-bar';
+    // the back button in a glass box, like the game's toolbars (the theme's .button)
+    const tools = bar.appendChild(document.createElement('div'));
+    tools.className = 'tools';
+    const back = tools.appendChild(document.createElement('button'));
+    back.className = 'button back';
+    back.innerHTML = '<img class="button-icon" src="images/back.svg" alt=""> ';
+    back.append(document.createTextNode(tr('Retour au profil', 'Back to the profile')));
+    back.addEventListener('click', leaveVisit);
+    const title = bar.appendChild(document.createElement('div'));
+    title.className = 'title';
+    title.textContent = tr('Garage de ', 'Garage of ') + (viewing.name || '?');
+    const hint = bar.appendChild(document.createElement('div'));
+    hint.className = 'hint';
+    hint.textContent = tr('Glissez pour tourner autour de la voiture', 'Drag to turn round the car');
+    ui.appendChild(bar);
+  }
+  function leaveVisit() {
+    garage?.click();
+    garage?.clean();                   // the panel counts the car shown as a change: nothing of it is kept
+    document.querySelector('#ui .customization-ui > .top > button')?.click();
+  }
+  // Escape leaves the visit
+  window.addEventListener('keydown', event => {
+    if (viewing == null || viewing.showcase || event.key !== 'Escape') return;   // a showcase's scene has its own Escape
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    leaveVisit();
+  }, true);
+  const visitStyle = document.createElement('style');
+  visitStyle.textContent = '#ui.apex-garage-visit .customization-ui > .top,'
+    + '#ui.apex-garage-visit .customization-ui > .profile-button-container,'
+    + '#ui.apex-garage-visit .customization-ui > .save-message,'
+    + '#ui.apex-garage-visit .customization-ui > .customization-panel-ui{display:none!important}'
+    + '#ui .apx-visit-bar{position:absolute;left:calc(16px + var(--safe-area-horizontal,0px));right:calc(16px + var(--safe-area-horizontal,0px));top:16px;z-index:20;display:flex;align-items:center;gap:18px;pointer-events:none;font-family:var(--apx-font,sans-serif);color:#f3f5f8}'
+    + '#ui .apx-visit-bar .tools{display:flex;padding:10px;border-radius:var(--apx-r-lg,14px);background-color:var(--apx-glass,rgba(12,14,19,.72));-webkit-backdrop-filter:var(--apx-blur);backdrop-filter:var(--apx-blur);box-shadow:inset 0 0 0 1px var(--apx-line,rgba(255,255,255,.09));pointer-events:auto}'
+    + '#ui .apx-visit-bar .tools .button{margin:0;font-size:18px;padding:8px 14px}'
+    + '#ui .apx-visit-bar .tools .button>img.button-icon{width:20px;height:20px}'
+    + '#ui .apx-visit-bar .title{font-size:24px;font-weight:800;text-shadow:0 2px 10px rgba(0,0,0,.6)}'
+    + '#ui .apx-visit-bar .hint{margin-left:auto;font-size:14px;color:rgba(243,245,248,.8);text-shadow:0 1px 6px rgba(0,0,0,.7)}';
+  document.head.appendChild(visitStyle);
   // the toolbar's Garage button: greyed out where the garage cannot open
   setInterval(() => {
     const allowed = garageAllowed() || over != null;
@@ -333,7 +398,77 @@
     if (event.code !== GARAGE_KEY || event.repeat || over != null) return;
     if (openGarageOver()) event.preventDefault();
   }, true);
-  window.ApexGarage = { open: openGarageOver, allowed: garageAllowed };
+  // a car style with the parts its account does not own put back to the basics (2.27: the items are won in the
+  // crates; those of the cars driven before were taken back): the first of each kind, the F1's own body
+  const PARTS = [['pattern', 1], ['rims', 2], ['exhaust', 3], ['wing', 19], ['body', 20]];
+  function stripStyle(style) {
+    const owned = window.ApexRarity?.owned;
+    if (typeof style !== 'string' || style === '' || owned == null || window.ApexAccount?.inventory == null) return style;
+    try {
+      const bytes = [...atob(style.replace(/-/g, '+').replace(/_/g, '/'))].map(c => c.charCodeAt(0));
+      let changed = false;
+      for (const [kind, at] of PARTS) {
+        if (at >= bytes.length) continue;
+        const index = kind === 'wing' ? bytes[at] & 127 : bytes[at];
+        // the icons have their own lock (the account's unlocks): left as they are
+        if (owned(kind, index) || window.ApexRarity.info?.(index, kind)?.unlock != null) continue;
+        bytes[at] = kind === 'wing' ? bytes[at] & 128 : 0;
+        changed = true;
+      }
+      return changed ? btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : style;
+    } catch (e) { return style; }
+  }
+  // every car of this PC: the profile's (worn at once), its liveries, the other profiles' and their liveries
+  function stripAll() {
+    if (window.ApexAccount?.inventory == null) return false;
+    let changed = false;
+    const p = profile(), now = p?.carStyle, fixed = stripStyle(now);
+    if (fixed !== now && window.ApexGarage.wear(fixed)) changed = true;
+    const all = readAll();
+    for (const e of Object.values(all)) {
+      if (!Array.isArray(e?.slots)) continue;
+      e.slots = e.slots.map(s => { const f = stripStyle(s); if (f !== s) changed = true; return f; });
+    }
+    writeAll(all);
+    for (let i = 0; i < 3; i++) {
+      try {
+        const other = JSON.parse(localStorage.getItem(GAME + 'user_' + i));
+        if (other == null || other.token === p?.token || typeof other.carStyle !== 'string') continue;
+        const f = stripStyle(other.carStyle);
+        if (f !== other.carStyle) { other.carStyle = f; localStorage.setItem(GAME + 'user_' + i, JSON.stringify(other)); changed = true; }
+      } catch (e) { /* not a profile */ }
+    }
+    return changed;
+  }
+  window.ApexGarage = {
+    open: () => openGarageOver(),
+    allowed: garageAllowed,
+    // another player's car (a serialized car style), from their profile; back: called once the visit is left
+    view: (style, name, back) => typeof style === 'string' && style !== '' && openGarageOver({ style, name, back }),
+    // the player's own cars, the garage's interface hidden (opened: once it is up; back: once it is left)
+    showcase: (opened, back) => openGarageOver({ showcase: true, opened, back }),
+    leave: () => { if (viewing != null) leaveVisit(); },
+    viewAllowed,
+    stripStyle,
+    stripAll,
+    // a car style put on the profile's car, its livery picked taking it (2.27, apex-economy.js: an item just won,
+    // "Équiper"); false when the game is not ready
+    wear(style) {
+      try {
+        const game = window.GoofyGame;
+        if (game == null || typeof style !== 'string' || style === '') return false;
+        const carStyle = gameModule(CAR_STYLE).A.deserializeSafe(style);
+        game.profiles.setCarStyle(carStyle);
+        const p = game.profiles.getCurrentUserProfile();
+        Promise.resolve(game.api?.submitUserProfile(p.token, p.nickname, p.countryCode, p.carStyle)).catch(err => console.warn('GoofyTrack livery: PolyTrack server', err));
+        liveCar?.setCarStyle(carStyle);
+        window.ApexRoom?.carStyle?.(style);
+        const e = entry();
+        if (e != null) { e.slots[e.active] = style; store(e); }
+        return true;
+      } catch (err) { console.warn('GoofyTrack livery: wear', err); return false; }
+    },
+  };
 
   function close() {
     if (panel == null) return;
@@ -501,7 +636,12 @@
   window.ApexLivery = {
     // the car being driven, every frame (patch_bundle.js): F3 works while it is fresh
     drivingCar(car) { liveCar = car; liveSeen = performance.now(); },
-    garage(api) { garage = api; if (api == null) { close(); wingPanel = null; } else entry(); },
+    garage(api) {
+      garage = api;
+      if (api == null) { close(); wingPanel = null; return; }
+      entry();
+      if (viewing != null && !viewing.showcase) try { api.show(viewing.style); } catch (e) { console.warn('GoofyTrack garage: the visited car', e); }
+    },
     open,
     label: () => tr('Livrées', 'Liveries'),
     // after the garage's Save: the car is the livery picked
@@ -513,6 +653,7 @@
     },
     // the car parked at place i beside the player's: the other liveries (null: none there)
     parked(i) {
+      if (viewing != null && !viewing.showcase) return null;    // a visit: the other player's car alone
       const e = entry();
       return e == null || i >= SLOTS || i === e.active ? null : e.slots[i];
     },

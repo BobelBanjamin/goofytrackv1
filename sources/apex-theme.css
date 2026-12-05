@@ -1005,6 +1005,37 @@ html body {
 	height: 20px;
 }
 
+/* a replay (the time bar at the bottom): its toolbar where the race's is, the HUD above the bar */
+#ui .preview-toolbar-ui {
+	left: calc(16px + var(--safe-area-horizontal));
+	top: 16px;
+	clip-path: none;
+}
+#ui:has(.time-bar-ui) .timer-ui:not(.up),
+#ui:has(.time-bar-ui) .speedometer-ui:not(.up),
+#ui:has(.time-bar-ui) .checkpoint-ui:not(.up) {
+	bottom: 80px;
+}
+#ui:has(.time-bar-ui) .input-visualizer-ui {
+	bottom: 170px;
+}
+#ui:has(.time-bar-ui) .apex-minimap {
+	bottom: 156px;
+}
+#ui:has(.time-bar-ui) .apex-delta {
+	bottom: 168px;
+}
+
+/* the FPS counter: top right, under the player menu (apex-account.js, .apex-ingame) */
+#ui .debug-ui {
+	left: auto;
+	bottom: auto;
+	top: 76px;
+	right: calc(16px + var(--safe-area-horizontal));
+	margin: 0;
+	font-size: 20px;
+}
+
 #ui .input-visualizer-ui > div {
 	border-radius: var(--apx-r-md);
 	background-color: var(--apx-glass);

@@ -6,8 +6,12 @@
 //
 // Unlockable items (`unlock` below) are only picked by the accounts that own them: the server says which
 // (server/accounts.js, UNLOCKS; apex-account.js hands them over). Until then their tile shows the car in black, the
-// name hidden, and a click only says how to win it; the garage's Random button leaves them out (patch_bundle.js). Display only for now: every part stays free (crates to unlock them may come
-// later). The liveries (apex-livery.js) show the name of their pattern.
+// name hidden, and a click only says how to win it; the garage's Random button leaves them out (patch_bundle.js).
+// Since 2.27 the other items are won too, in the crates bought with Goofy Coins (apex-economy.js, server/economy.js):
+// the commons are everybody's, the others the account's once it owns them (ApexAccount.inventory: 'pattern:12'...). The
+// rewards (`reward` below, none since Goofy Signature and Champion went into the crates) would be given only. Until the
+// server has said what the account owns (no account, server asleep), nothing is locked. build.js lists the items for
+// the server (catalogue(), written to server/catalogue.json). The liveries (apex-livery.js) show the name of their pattern.
 //
 // patch_bundle.js has the garage call item(kind, button, index) for each tile of its Pattern, Rims, Exhaust,
 // Wing and Body tabs, kind being 'pattern', 'rims', 'exhaust', 'wing' or 'body'.
@@ -130,13 +134,21 @@
     const p = ITEMS[kind]?.[index];
     if (p == null) return null;
     const r = RARITIES[p.rarity];
-    return { name: tr(p.fr, p.en), rarity: p.rarity, rank: RANK.indexOf(p.rarity), rarityName: tr(r.fr, r.en), color: r.color, unlock: p.unlock ?? null };
+    return { name: tr(p.fr, p.en), rarity: p.rarity, rank: RANK.indexOf(p.rarity), rarityName: tr(r.fr, r.en), color: r.color, unlock: p.unlock ?? null, reward: !!p.reward };
   }
-  // the player may pick it: free, or unlocked by their account
+  // the player may pick it: an icon unlocked by their account; a common; another item their account owns (2.27), or
+  // any while the account's items are not known
   function owned(kind, index) {
-    const unlock = ITEMS[kind]?.[index]?.unlock;
-    return unlock == null || (window.ApexAccount?.unlocks ?? []).includes(unlock);
+    const p = ITEMS[kind]?.[index];
+    if (p == null) return true;
+    if (p.unlock != null) return (window.ApexAccount?.unlocks ?? []).includes(p.unlock);
+    if (p.rarity === 'common') return true;
+    const inventory = window.ApexAccount?.inventory;
+    return inventory == null || inventory.includes(kind + ':' + index);
   }
+  // every item, for the server (build.js) and the crates' screen (apex-economy.js): { id, kind, index, rarity, unlock, reward, fr, en }
+  const catalogue = () => Object.entries(ITEMS).flatMap(([kind, list]) => list.map((p, index) =>
+    ({ id: kind + ':' + index, kind, index, rarity: p.rarity, unlock: p.unlock ?? null, reward: !!p.reward, fr: p.fr, en: p.en })));
   // how an unlockable item is won, by its unlock
   const HOW = {
     mp4_7a: () => tr('À gagner : premier tournoi GoofyTrack', 'To win: the first GoofyTrack tournament'),
@@ -256,6 +268,8 @@
   document.head.appendChild(css);
 
   window.ApexRarity = {
+    RARITIES,
+    catalogue,
     info,
     ofStyle,
     partsOf,
@@ -283,7 +297,8 @@
         lock.textContent = '🔒';
         const how = document.createElement('span');
         how.className = 'apx-how';
-        how.textContent = HOW[i.unlock]?.() ?? tr('Pas encore débloqué', 'Not unlocked yet');
+        how.textContent = HOW[i.unlock]?.() ?? (i.reward ? tr('À gagner : récompense de tournoi ou de saison', 'To win: a tournament or season reward')
+          : tr('Dans les coffres de la Boutique', 'In the crates of the Shop'));
         button.append(lock, how);
         let timer = null;
         // before the garage's own listener (same target, capture first): the item is not picked

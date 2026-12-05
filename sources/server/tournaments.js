@@ -11,6 +11,9 @@
 //   POST /tournaments/time                  userToken, userTokenHash, nickname, countryCode, id, frames
 //   POST /tournaments/stop                  userToken, userTokenHash, id: the host ends it now (the best time so far wins)
 //
+// A special tournament that ended pays its players in Goofy Coins (2.27, economy.js): settle(pay) hands each one
+// ended since SETTLE_FROM and not paid yet to pay(tournament), which says whether it could pay (the accounts loaded).
+//
 // A player is known by the hash of their PolyTrack token, signed with a secret derived from the token, as for the
 // records (records.js): the first request of a player ties the two. As with the records, the times are trusted.
 //
@@ -31,6 +34,7 @@ const BOARD_SIZE = 50;                  // entries sent with each tournament
 const GIST_FILE = 'goofytrack-tournaments.json';
 const GIST_DESCRIPTION = 'GoofyTrack tournaments';
 const SAVE_DELAY = 5000;
+const SETTLE_FROM = Date.UTC(2026, 11, 5);   // the coins came with 2.27: the tournaments ended before pay nothing
 
 const sha256 = text => crypto.createHash('sha256').update(text).digest('hex');
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -202,7 +206,18 @@ function createTournaments({ creatorOf = () => null, githubToken = process.env.G
     return true;
   }
 
-  return { load, handle, flush: () => (saveTimer != null ? saveNow() : saving), stats: () => ({ ready, open: open().length }) };
+  function settle(pay) {
+    if (!ready) return;
+    const t = now();
+    for (const x of data.list) {
+      if (!x.special || x.paid || x.end > t - GRACE || x.end < SETTLE_FROM || !x.entries.length) continue;
+      if (!pay(x)) return;
+      x.paid = true;
+      scheduleSave();
+    }
+  }
+
+  return { load, handle, settle, flush: () => (saveTimer != null ? saveNow() : saving), stats: () => ({ ready, open: open().length }) };
 }
 
 module.exports = { createTournaments };

@@ -866,6 +866,7 @@
   // strategy -> race -> results for an endurance race.
   const newRace = () => ({
     n: ++raceCounter, phase: null, laps: 1, grid: null, goAt: 0, kind: 'race', minutes: 0,
+    uid: '',             // drawn by the host: the race, for the coins its players are paid (reportRace, 2.27)
     quali: new Map(),    // id -> best qualifying time (ms)
     attempts: new Map(), // id -> timed laps driven in a tournament's qualifying
     done: new Set(),     // ids that completed the formation lap
@@ -883,7 +884,7 @@
   const raceMs = () => race.minutes * 60000;
 
   const stateMessage = () => ({
-    t: 'state', n: race.n, phase: race.phase, laps: race.laps, grid: race.grid, kind: race.kind, minutes: race.minutes,
+    t: 'state', n: race.n, uid: race.uid, phase: race.phase, laps: race.laps, grid: race.grid, kind: race.kind, minutes: race.minutes,
     lights: race.phase === 'race' ? Math.max(0, Math.round(race.goAt - performance.now())) : 0,
     quali: [...race.quali], attempts: [...race.attempts], done: [...race.done], strat: [...race.strat].map(([id]) => id),
     progress: [...race.progress].map(([id, p]) => [id, p.lap, p.ms, p.pen || 0, p.best || 0]), results: race.results, boxes: [...race.boxes], pits: [...race.pits],
@@ -913,6 +914,7 @@
     const r = room(), kind = kindOf(r);
     if (kind !== 'race' && !eligible()) return;
     race = newRace();
+    race.uid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
     race.kind = kind;
     race.laps = kind === 'endurance' ? 0 : raceLaps();
     race.minutes = kind === 'endurance' ? r.minutes : 0;
@@ -1005,6 +1007,7 @@
     if (fresh) race = { ...newRace(), n: msg.n };
     const phaseChanged = fresh || race.phase !== msg.phase;
     race.laps = msg.laps;
+    race.uid = typeof msg.uid === 'string' ? msg.uid : '';
     race.grid = msg.grid;
     race.kind = KINDS.includes(msg.kind) ? msg.kind : 'race';
     race.minutes = Number(msg.minutes) || 0;
@@ -1259,8 +1262,25 @@
     if (sub) hud.appendChild(el('div', 'sub', sub));
   }
 
+  // The Goofy Coins of a race (2.27): once the results are in, each player logged in tells the server the standings
+  // the host gave, by account number (server/economy.js): they count once two accounts of the race agree, and every
+  // account in it is paid by place (the gains are announced with the next presence, apex-economy.js).
+  const reportedRaces = new Set();
+  function reportRace() {
+    if (race == null || race.phase !== 'results' || !race.uid || reportedRaces.has(race.uid) || race.grid == null || race.grid.length < 2) return;
+    reportedRaces.add(race.uid);
+    const me = accountId(window.ApexAccount?.id);
+    const standings = race.results.map(r => (r.id === selfId ? me : accountId(lastConnection?.apexAccounts?.get(r.id))));
+    if (me == null || !standings.includes(me) || standings.filter(id => id != null).length < 2) return;
+    const seconds = race.kind === 'endurance' ? race.minutes * 60 : Math.round((race.results[0]?.ms || 0) / 1000);
+    window.ApexAccount?.economyCall?.('POST', '/account/race', { uid: race.uid, kind: race.kind, special: !!room().special, grid: race.grid.length, seconds, standings })
+      .then(out => { if (out?.counted && out.gained > 0) window.ApexEconomy?.announce?.([{ coins: out.gained, reason: 'race', place: standings.indexOf(me) + 1, grid: race.grid.length }]); })
+      .catch(e => console.warn('Apex: race not reported', e.message));
+  }
+
   function renderHud(now) {
     if (race == null || run == null) { setHud(''); return; }
+    reportRace();
     // the profile card counts the races finished against others, the wins and the podiums (apex-account.js);
     // the last car in may only learn its place with the results
     // (an endurance race's places are only known with the results: the cars finish one lap after another)
@@ -1967,6 +1987,8 @@
 
   // ================================================================== hooks called by the game
   window.ApexRoom = {
+    // the results' music (patch_bundle.js): from one's own finish, then the whole results phase (the podium included)
+    musicResults: () => race != null && (race.phase === 'results' || (race.phase === 'race' && run != null && run.finished)),
     // Debug helpers for the console: a read-only snapshot, your own car, and a way to simulate laps
     debugCar: () => (ctx != null ? ctx.getSelfCar() : null),
     debugLap:() => { if (run != null && !run.finished && race != null && race.phase === 'race') completeLap(performance.now(), false); },

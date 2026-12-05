@@ -91,9 +91,9 @@ const SERVER_QUERY = '?mod=' + encodeURIComponent(BUILD_ID);
 
 // Main menu footer, one line each (the first one shows the build in its tooltip)
 const FOOTER = [
-  '"PolyTrack" Game Remastered by Julio & Shyn',
-  'All Credits to © 2026 kodub.com',
-  'Musics by Teknah',
+  '2026 - GoofyGames®',
+  '"PolyTrack" copy by Julio & Shyn -  All Credits to Kodub.com',
+  'Game Music by Teknah',
 ];
 
 const HOOK = 'window.ApexRoom&&window.ApexRoom.';
@@ -176,8 +176,9 @@ const patches = [
     replace: '(0,R.gn)(this,_a,"f").isVisible=!0):(0,R.gn)(this,ta,"m",ys).call(this,!0),e.preventDefault()',
   },
   // ---------------------------------------------------------------- a time of a leaderboard (2.26)
-  // A click on another player's time asks first (apex-account.js, boardEntry): race their ghost (the game's own pick, up
-  // to 10 at once, apexToggle) or see their GoofyTrack profile, found by the board's token hash (kept in the entry)
+  // A click on a time goes to apex-account.js (boardEntry): on a track's page it focuses the time (race its ghost, see
+  // the player's profile, watch it) or picks it for "Watch several times", through the game's own pick (apexToggle);
+  // the player's profile is found by the board's token hash (kept in the entry)
   {
     name: 'leaderboard rows get their entry',
     find: '(0,R.gn)(this,Ro,"m",il).call(this,f,i,a,o,c,h,d,u,t,l,n)',
@@ -191,7 +192,26 @@ const patches = [
   {
     name: 'a leaderboard row asks before picking',
     find: '(0,R.gn)(this,Do,"f").call(this,(0,R.gn)(this,el,"f")))})),(0,R.gn)(this,Oo,"f").appendChild(d)',
-    replace: '(0,R.gn)(this,Do,"f").call(this,(0,R.gn)(this,el,"f")))};d.addEventListener("click",(()=>{(0,R.gn)(this,zo,"f").playUIClick(),window.ApexAccount&&window.ApexAccount.boardEntry?window.ApexAccount.boardEntry({nickname:t,userId:apexEntry&&"string"==typeof apexEntry.apexUserId?apexEntry.apexUserId:null,isSelf:o,selected:(0,R.gn)(this,el,"f").some((e=>e.recordingId==l)),full:(0,R.gn)(this,el,"f").length>=10},apexToggle):apexToggle()})),(0,R.gn)(this,Oo,"f").appendChild(d)',
+    replace: '(0,R.gn)(this,Do,"f").call(this,(0,R.gn)(this,el,"f")))};d.addEventListener("click",(()=>{(0,R.gn)(this,zo,"f").playUIClick(),window.ApexAccount&&window.ApexAccount.boardEntry?window.ApexAccount.boardEntry({nickname:t,userId:apexEntry&&"string"==typeof apexEntry.apexUserId?apexEntry.apexUserId:null,isSelf:o,recordingId:l,selected:(0,R.gn)(this,el,"f").some((e=>e.recordingId==l)),full:(0,R.gn)(this,el,"f").length>=10},apexToggle):apexToggle()})),(0,R.gn)(this,Oo,"f").appendChild(d)',
+  },
+  // A track's page (2.27, apex-account.js): "Watch" replays your own record, the time focused on the board (its panel's
+  // "Watch the time") or the times picked in "Watch several times" (boardWatch picks among the game's opponents)
+  {
+    // a replay's "Graphs" button and window: "Statistiques" in French (2.27)
+    name: 'Graphs is Statistiques',
+    find: '"es-ES":"Gráficos","fr-FR":"Graphiques"',
+    replace: '"es-ES":"Gráficos","fr-FR":"Statistiques"',
+  },
+  {
+    name: 'a track page\'s Watch asks which times',
+    find: '(0,R.gn)(this,yl,"f").addEventListener("click",(()=>{a.playUIClick();const e=(0,R.gn)(this,kl,"f");',
+    replace: '(0,R.gn)(this,yl,"f").addEventListener("click",(()=>{a.playUIClick();const e=window.ApexAccount&&window.ApexAccount.boardWatch?window.ApexAccount.boardWatch((0,R.gn)(this,kl,"f")):(0,R.gn)(this,kl,"f");',
+  },
+  {
+    // the panel needs to know whether there is a record of your own to watch
+    name: 'a track page knows your own record',
+    find: '(0,R.gn)(this,yl,"f").disabled=0==(0,R.gn)(this,kl,"f").length&&null==(0,R.gn)(this,dl,"f").getRecord((0,R.gn)(this,ul,"f").profileSlot,(0,R.gn)(this,fl,"f"))',
+    replace: '(0,R.gn)(this,yl,"f").dataset.apexOwn=null!=(0,R.gn)(this,dl,"f").getRecord((0,R.gn)(this,ul,"f").profileSlot,(0,R.gn)(this,fl,"f"))?"1":"",(0,R.gn)(this,yl,"f").disabled=0==(0,R.gn)(this,kl,"f").length&&null==(0,R.gn)(this,dl,"f").getRecord((0,R.gn)(this,ul,"f").profileSlot,(0,R.gn)(this,fl,"f"))',
   },
   {
     // a player's car changed during the session (F3, apex-livery.js; apex-room.js tells the room): the player list keeps it
@@ -962,15 +982,21 @@ const patches = [
     // "Vroum Vroum" by Teknah, copied next to the game's own music by build.js
     name: 'the mod\'s music',
     find: 'l.load("music",["audio/music.ogg","audio/music.mp3"])',
-    replace: 'l.load("music",["audio/goofytrack_music.mp3","audio/music.ogg","audio/music.mp3"]),l.load("waiting",["audio/goofytrack_waiting.mp3"])',
+    replace: 'l.load("music",["audio/goofytrack_music.mp3","audio/music.ogg","audio/music.mp3"]),l.load("waiting",["audio/goofytrack_waiting.mp3"]),l.load("garage",["audio/goofytrack_garage.mp3"]),l.load("results",["audio/goofytrack_results.mp3"])',
   },
   {
-    // "WAITING" by Teknah plays in the track selection menu (after Play) and on the page of the track picked,
-    // "Vroum Vroum" everywhere else:
+    // Teknah's tracks, by screen (the first that matches and has loaded):
+    //   "SPACING OUT"  the garage and the car customization screen
+    //   "RÉSULTATS"    a race's results: the game's finish screen (any mode), the end of a multiplayer session,
+    //                  the podium, and in a race room from one's own finish to the next session (apex-room.js)
+    //   "WAITING"      the track selection menu (after Play) and the page of the track picked
+    //   "Vroum Vroum"  everywhere else
     // when the wanted track changes, the playing one fades out and the other starts (and fades in) from the top
     name: 'track selection menu music',
     find: 'if(null==(0,R.gn)(this,y,"f")){const e=this.getBuffer("music");if(null!=e&&null!=this.context&&null!=this.destinationMaster){const t=this.context.createBufferSource();t.buffer=e,t.loop=!0;const n=this.context.createGain();n.gain.value=0,t.connect(n),n.connect(this.destinationMaster),t.start(0),(0,R.GG)(this,y,{source:t,gain:n},"f")}}',
-    replace: 'const apexMusic=null!=document.querySelector("#ui .track-selection-ui:not(.hidden), #ui .track-info-ui")&&null!=this.getBuffer("waiting")?"waiting":"music";'
+    replace: 'const apexShown=e=>null!=document.querySelector(e),apexMusic=[[window.apexGarageOpen||apexShown("#ui .customization-ui"),"garage"],'
+      + '[apexShown("#ui:not(.apex-spectating) .time-announcer-ui, #ui .session-end-ui, #ui .apex-show.podium")||!!window.ApexRoom?.musicResults?.(),"results"],'
+      + '[apexShown("#ui .track-selection-ui:not(.hidden), #ui .track-info-ui"),"waiting"]].find(([e,t])=>e&&null!=this.getBuffer(t))?.[1]??"music";'
       + 'if(null!=(0,R.gn)(this,y,"f")&&(0,R.gn)(this,y,"f").key!=apexMusic){const e=(0,R.gn)(this,y,"f");e.gain.gain.cancelScheduledValues(0),e.gain.gain.setTargetAtTime(0,0,.2),e.source.stop(this.context.currentTime+1.5),(0,R.GG)(this,y,null,"f")}'
       + 'if(null==(0,R.gn)(this,y,"f")){const e=this.getBuffer(apexMusic);if(null!=e&&null!=this.context&&null!=this.destinationMaster){const t=this.context.createBufferSource();t.buffer=e,t.loop=!0;const n=this.context.createGain();n.gain.value=0,t.connect(n),n.connect(this.destinationMaster),t.start(0),(0,R.GG)(this,y,{source:t,gain:n,key:apexMusic},"f")}}',
   },
@@ -1311,6 +1337,9 @@ const garagePatches = [
     replace: '(0,i.gn)(this,Wn,"m",re).call(this),(0,i.GG)(this,oe,!1,"f"),' + LIVERY + '&&' + LIVERY + '.garage({'
       + 'get:()=>(0,i.gn)(this,Sn,"f").getCarStyle().serialize(),'
       + 'set:t=>{const n=(0,i.gn)(this,Sn,"f").getCarStyle().constructor.deserializeSafe(t);(0,i.gn)(this,te,"f").setCarStyle(n),(0,i.gn)(this,Sn,"f").setCarStyle(n),(0,i.GG)(this,oe,!0,"f")},'
+      // a visit (2.27): another player's car shown, the garage left unchanged (nothing to save, Quit asks nothing)
+      + 'show:t=>{const n=(0,i.gn)(this,Sn,"f").getCarStyle().constructor.deserializeSafe(t);(0,i.gn)(this,te,"f").setCarStyle(n),(0,i.gn)(this,Sn,"f").setCarStyle(n),(0,i.GG)(this,oe,!1,"f")},'
+      + 'clean:()=>{(0,i.GG)(this,oe,!1,"f")},'
       + 'save:()=>(0,i.gn)(this,Wn,"m",pe).call(this),dirty:()=>(0,i.gn)(this,oe,"f"),parked:()=>(0,i.gn)(this,Wn,"m",re).call(this),click:()=>a.playUIClick()})'
       + '}dispose(){' + LIVERY + '&&' + LIVERY + '.garage(null);',
   },

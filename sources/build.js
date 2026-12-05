@@ -53,7 +53,7 @@ run('patch_bundle.js');
 
 // The mod's scripts, loaded before the game in this order (the game calls into them from the hooks of patch_bundle.js)
 // (the account first: it watches the storage from the start)
-const MOD_SCRIPTS = ['apex-account.js', 'apex-gfx.js', 'apex-hud.js', 'apex-records.js', 'apex-monaco.js', 'apex-town.js', 'apex-scenery.js', 'apex-collide.js', 'apex-show.js', 'apex-spectate.js', 'apex-endurance.js', 'apex-room.js', 'apex-tournament.js', 'apex-lobby.js', 'apex-notes.js', 'apex-update.js', 'apex-rarity.js', 'apex-livery.js', 'apex-gearbox.js', 'apex-rankings.js'];
+const MOD_SCRIPTS = ['apex-account.js', 'apex-gfx.js', 'apex-hud.js', 'apex-records.js', 'apex-monaco.js', 'apex-town.js', 'apex-scenery.js', 'apex-collide.js', 'apex-show.js', 'apex-spectate.js', 'apex-endurance.js', 'apex-room.js', 'apex-tournament.js', 'apex-lobby.js', 'apex-notes.js', 'apex-update.js', 'apex-rarity.js', 'apex-livery.js', 'apex-gearbox.js', 'apex-rankings.js', 'apex-economy.js'];
 for (const file of MOD_SCRIPTS) fs.copyFileSync(path.join(__dirname, file), path.join(APP, file));
 // The account keeps its save on our server, whose address it is handed in front of its script, with the mod's
 // tracks (the profile card counts the circuits finished and asks the server for their boards; the P1 badges
@@ -69,6 +69,16 @@ const weeklyTracks = [...gameTracks, ...require('./tracks').map(t => t.id)];
 let weeklyKept = null;
 try { weeklyKept = JSON.parse(fs.readFileSync(weeklyFile, 'utf8')); } catch {}
 if (JSON.stringify(weeklyKept) !== JSON.stringify(weeklyTracks)) fs.writeFileSync(weeklyFile, JSON.stringify(weeklyTracks, null, 1) + '\n');
+// The garage's items and their rarities (apex-rarity.js), for the crates the server draws (server/economy.js, 2.27): the
+// script run with a stand-in page, written like the tracks only when they change
+const rarityPage = { window: {}, navigator: { language: 'fr' }, document: { createElement: () => ({}), head: { appendChild() {} } } };
+require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, 'apex-rarity.js'), 'utf8'), rarityPage);
+const catalogue = rarityPage.window.ApexRarity.catalogue().map(({ id, rarity, unlock, reward }) => ({ id, rarity, unlock, reward }));
+const catalogueFile = path.join(__dirname, 'server', 'catalogue.json');
+let catalogueKept = null;
+try { catalogueKept = fs.readFileSync(catalogueFile, 'utf8'); } catch {}
+const catalogueText = '[\n' + catalogue.map(i => ' ' + JSON.stringify(i)).join(',\n') + '\n]\n';
+if (catalogueKept !== catalogueText) fs.writeFileSync(catalogueFile, catalogueText);
 fs.writeFileSync(path.join(APP, 'apex-account.js'), 'window.GOOFY_SERVER = ' + JSON.stringify(SERVER_URL) + ';\n'
   + 'window.GOOFY_GAME_TRACKS = ' + JSON.stringify(gameTracks) + ';\n'
   + 'window.GOOFY_MOD_TRACKS = ' + JSON.stringify(require('./tracks').map(t => ({ id: t.id, name: t.name, author: t.author, outline: require('./track_outlines').outline(t) }))) + ';\n'
@@ -96,12 +106,15 @@ fs.writeFileSync(path.join(APP, 'apex-theme.css'), `html:root { --apx-version: "
 fs.copyFileSync(path.join(__dirname, 'goofytrack-logo.svg'), path.join(APP, 'images', 'logo.svg'));
 fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_music.mp3'), path.join(APP, 'audio', 'goofytrack_music.mp3'));   // "Vroum Vroum" by Teknah
 fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_waiting.mp3'), path.join(APP, 'audio', 'goofytrack_waiting.mp3'));   // "WAITING" by Teknah (track selection menu)
+fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_garage.mp3'), path.join(APP, 'audio', 'goofytrack_garage.mp3'));   // "SPACING OUT" by Teknah (garage, car customization)
+fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_results.mp3'), path.join(APP, 'audio', 'goofytrack_results.mp3'));   // "RÉSULTATS" by Teknah (results, podium)
 fs.copyFileSync(path.join(__dirname, 'audio', 'engine_mp4_7a.wav'), path.join(APP, 'audio', 'engine_mp4_7a.wav'));   // the MP4/7A body's V12 (tools/make_engine_sound.js)
 fs.copyFileSync(path.join(__dirname, 'audio', 'engine_r26.wav'), path.join(APP, 'audio', 'engine_r26.wav'));   // the R26 body's V8 (tools/make_engine_sound.js)
 fs.copyFileSync(path.join(__dirname, 'audio', 'engine_laguna.wav'), path.join(APP, 'audio', 'engine_laguna.wav'));   // the Laguna's V6 dCi (tools/make_engine_sound.js)
 for (const icon of ['riviera.svg', 'riviera_colored.svg']) fs.copyFileSync(path.join(__dirname, 'images', icon), path.join(APP, 'images', icon));   // Riviera environment
 fs.copyFileSync(path.join(__dirname, 'images', 'wing.svg'), path.join(APP, 'images', 'wing.svg'));   // the garage's Wing tab
 fs.copyFileSync(path.join(__dirname, 'images', 'body.svg'), path.join(APP, 'images', 'body.svg'));   // the garage's Body tab
+fs.copyFileSync(path.join(__dirname, 'images', 'crate_stands.jpg'), path.join(APP, 'images', 'crate_stands.jpg'));   // the crates' scene: the Monaco GP pits (apex-economy.js)
 // The desktop app: our own (electron/), in place of the one of PolyTrack's archive
 fs.mkdirSync(path.join(APP, 'electron'), { recursive: true });
 for (const file of ['main.js', 'preload.js']) fs.copyFileSync(path.join(__dirname, 'electron', file), path.join(APP, 'electron', file));
@@ -133,7 +146,7 @@ html = html.replace('<head>', `<head><title>${MOD_NAME}</title>`).replace(mainSc
 if (!html.includes('<body>')) throw new Error('index.html has no <body>');
 html = html.replace('<body>', () => '<body>' + fs.readFileSync(path.join(__dirname, 'apex-splash.html'), 'utf8').replace(/^<!--[\s\S]*?-->\s*/, ''));
 fs.writeFileSync(path.join(APP, 'index.html'), html);
-console.log(`${MOD_NAME} ${MOD_VERSION} installed: apex-theme.css, ${MOD_SCRIPTS.join(', ')}, goofytrack-logo.svg, goofytrack_music.mp3, goofytrack_waiting.mp3, ` + require('./tracks').map(t => t.file).join(', '));
+console.log(`${MOD_NAME} ${MOD_VERSION} installed: apex-theme.css, ${MOD_SCRIPTS.join(', ')}, goofytrack-logo.svg, goofytrack_music.mp3, goofytrack_waiting.mp3, goofytrack_garage.mp3, goofytrack_results.mp3, ` + require('./tracks').map(t => t.file).join(', '));
 // The exe carries the version in its properties: refresh them when it changes (or could not be, the game being open)
 if (setup.exeVersion() !== setup.fullVersion(MOD_VERSION)) {
   try { setup.rebrand(MOD_VERSION); } catch { console.warn(`Could not update the version shown in ${path.basename(EXE)}'s properties (is the game running?)`); }

@@ -31,6 +31,15 @@
 //   POST /account/unlock    { id, item, give }       -> { id, unlocks }    a creator gives an unlockable item (or takes it, give: false)
 //   GET  /account/friends                            -> { me, friends, requests, sent }
 //   POST /account/friends   { action: 'add' | 'accept' | 'decline' | 'cancel' | 'remove', id }
+//   The Goofy Coins (2.27, economy.js), the presence answering with the balance (eco) and the gains to announce (news):
+//   GET  /account/economy                            -> the balance, the items owned, the crates' rules
+//   POST /account/chest     { type }                 -> { items, ...balance }   a crate opened ('paddock', 'gp', 'weekly')
+//   POST /account/craft     { item }                 -> { item, ...balance }    an item made with fragments (off)
+//   POST /account/scrap     { item }                 -> { items, ...balance }   3 copies of an item mixed into a card
+//   POST /account/race      { uid, kind, special, grid, seconds, standings }   a race between players finished (apex-room.js)
+//   POST /account/finish    { trackId }              -> { gained, ...balance }  a track finished alone (apex-hud.js)
+//   POST /account/starter   { styles }               -> { kept, ...balance }    once: the parts of the cars driven are the player's
+//   POST /account/coins       { id, coins }              -> { id, coins }             a creator gives coins (or takes them, coins < 0)
 //   GET  /account/player?name=<account name> | ?id=<number>   -> a player's public card, no session needed
 //        (with one: whether you are friends, or asked): profile, stats the game sends with its presence, best place
 //        on the mod's boards. The game links a track's author to the account of that name.
@@ -64,6 +73,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { createEconomy } = require('./economy');
 
 const GIST_DESCRIPTION = 'GoofyTrack accounts';
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
@@ -160,7 +170,11 @@ function limiter(max, windowMs) {
 // bestPlace(tokenHash): the player's best place on the mod's boards (records.js), for the profile cards;
 // podium(tokenHash): the circuits where they are in the top three (their P1, P2, P3 badges)
 function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = process.env.ACCOUNTS_GIST_ID,
-  file = process.env.ACCOUNTS_FILE || path.join(__dirname, 'accounts.json'), log = console.log, bestPlace = () => null, podium = () => [], roomOpen = () => false } = {}) {
+  file = process.env.ACCOUNTS_FILE || path.join(__dirname, 'accounts.json'), log = console.log, bestPlace = () => null, podium = () => [], roomOpen = () => false, weekly = () => null } = {}) {
+  // the Goofy Coins (economy.js): the official tracks pay the first time they are finished
+  let officialTracks = [];
+  try { officialTracks = JSON.parse(fs.readFileSync(path.join(__dirname, 'official_tracks.json'), 'utf8')); } catch {}
+  const economy = createEconomy({ officialTracks: new Set(officialTracks), weekly, log });
   // key (lower-case name) -> { name, id, salt, hash, sessions: [sha256(session)], version, blob, created, updated,
   //                            friends: [id], requests: [id] (asked by them), profile: { nickname, countryCode, carStyle } }
   const accounts = new Map();
@@ -494,13 +508,53 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
     if (!CREATOR_IDS.has(s.account.id)) return [403, { error: 'creators only' }];
     const key = byId.get(Number(body.id)), item = String(body.item || '');
     if (key == null) return [404, { error: 'no such player' }];
+    const a = accounts.get(key);
+    if (economy.isItem(item)) {        // an item of the garage that is not an icon (2.27, 'pattern:34'): kept with the coins
+      economy.give(a, item, body.give !== false);
+      changed(key);
+      log(`accounts: #${s.account.id} ${body.give === false ? 'took' : 'gave'} ${item} ${body.give === false ? 'from' : 'to'} #${a.id}`);
+      return [200, { id: a.id, unlocks: unlocksOf(a), inv: economy.state(a).inv }];
+    }
     if (!UNLOCKABLES.includes(item)) return [400, { error: 'no such item' }];
-    const a = accounts.get(key), had = a.unlocks || [];
+    const had = a.unlocks || [];
     a.unlocks = body.give === false ? had.filter(i => i !== item) : [...new Set([...had, item])];
     if (a.unlocks.length === 0) delete a.unlocks;
     changed(key);
     log(`accounts: #${s.account.id} ${body.give === false ? 'took' : 'gave'} ${item} ${body.give === false ? 'from' : 'to'} #${a.id}`);
     return [200, { id: a.id, unlocks: unlocksOf(a) }];
+  }
+  // a creator gives coins to a player (or takes some back: coins < 0), for an event's prizes
+  function giveCoins(s, body) {
+    if (!CREATOR_IDS.has(s.account.id)) return [403, { error: 'creators only' }];
+    const key = byId.get(Number(body.id)), coins = Math.trunc(Number(body.coins));
+    if (key == null) return [404, { error: 'no such player' }];
+    if (!Number.isSafeInteger(coins) || coins === 0 || Math.abs(coins) > 1e6) return [400, { error: 'bad amount' }];
+    const a = accounts.get(key);
+    economy.gift(a, coins);
+    changed(key);
+    log(`accounts: #${s.account.id} ${coins > 0 ? 'gave' : 'took'} ${Math.abs(coins)} GC ${coins > 0 ? 'to' : 'from'} #${a.id}`);
+    return [200, { id: a.id, coins: economy.state(a).coins }];
+  }
+  // the tiers of the counted badges owned: each pays once (economy.js)
+  const countedTiers = a => Object.entries(COUNTED_BADGES).flatMap(([kind, c]) =>
+    c.tiers.map((n, tier) => ({ id: kind + ':' + n, tier, owned: (a[c.count] || 0) >= n * c.unit })).filter(b => b.owned));
+  // an account by number, for the races' payments
+  const accountById = id => { const key = byId.get(id); return key == null ? null : { key, account: accounts.get(key) }; };
+  // a new personal best on a track of the mod (records.js), by the token hash of a game profile
+  function recordSet(userId) {
+    if (!ready) return;
+    const key = keyOfHash(userId);
+    if (key != null && economy.record(accounts.get(key))) changed(key);
+  }
+  // a special tournament ended (tournaments.js): its players paid, best first; false while the accounts are not loaded
+  function tournamentEnded(x) {
+    if (!ready) return false;
+    const seen = new Set();
+    const keys = x.entries.map(e => keyOfHash(e.userId)).map(k => (k == null || seen.has(k) ? null : (seen.add(k), k)));
+    economy.tournament(keys.map(k => (k == null ? null : accounts.get(k))), x);
+    for (const k of keys) if (k != null) changed(k);
+    log(`economy: tournament #${x.id} (${x.trackName}) paid to ${seen.size} account(s)`);
+    return true;
   }
   const isOnline = key => Date.now() - (presence.get(key)?.time ?? 0) < ONLINE;
   // the room a player is in: the one they host, or the one they said they joined if it is still open
@@ -556,7 +610,11 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       }
     }
     const a = s.account;
-    return [200, { id: a.id, name: a.name, keyName: a.keyName ?? a.name, verified: verifiedOf(a.id), badges: badgesOf(a), unlocks: unlocksOf(a), requests: a.requests.length, online: keysOf(a.friends).filter(isOnline).length, recovery: a.recovery != null,
+    // the coins (2.27): the day's first visit, the badges' tiers; then the balance and the gains to announce
+    if (economy.login(a) | economy.badges(a, countedTiers(a))) changed(s.key);
+    const news = economy.news(a);
+    if (news.length) changed(s.key);
+    return [200, { id: a.id, name: a.name, keyName: a.keyName ?? a.name, verified: verifiedOf(a.id), badges: badgesOf(a), unlocks: unlocksOf(a), eco: economy.state(a), news, requests: a.requests.length, online: keysOf(a.friends).filter(isOnline).length, recovery: a.recovery != null,
       places: [...new Set(podiumOfAccount(a).map(p => 'p' + p.position))],   // the podiums on the mod's circuits: the bronze, silver and gold frames
       ...(NICKNAMES.has(a.id) ? { nickname: NICKNAMES.get(a.id) } : {}) }];
   }
@@ -737,13 +795,15 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       if (route === 'GET /account/player') return getPlayer(req, url.searchParams);
       if (route === 'GET /account/rankings') return getRankings(req, url.searchParams);
       const routes = ['GET /account/save', 'PUT /account/save', 'POST /account/logout', 'POST /account/presence', 'GET /account/friends', 'POST /account/friends',
-        'POST /account/password', 'POST /account/recovery', 'POST /account/unlock'];
+        'POST /account/password', 'POST /account/recovery', 'POST /account/unlock',
+        'GET /account/economy', 'POST /account/chest', 'POST /account/craft', 'POST /account/scrap', 'POST /account/race', 'POST /account/finish', 'POST /account/starter', 'POST /account/coins'];
       if (!routes.includes(route)) return [404, { error: 'not found' }];
       const s = sessionOf(req);
       if (s == null) return [401, { error: 'not logged in' }];
       if (route === 'GET /account/save') return getSave(s, url.searchParams.get('have'));
       if (route === 'POST /account/logout') return logout(s);
       if (route === 'GET /account/friends') return getFriends(s);
+      if (route === 'GET /account/economy') return [200, economy.state(s.account)];
       const body = await readJson(req);
       if (body == null || typeof body !== 'object') return [400, { error: 'bad request' }];
       if (route === 'POST /account/presence') return updatePresence(s, body);
@@ -751,13 +811,18 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       if (route === 'POST /account/password') return changePassword(s, body);
       if (route === 'POST /account/recovery') return setRecovery(s, body);
       if (route === 'POST /account/unlock') return giveUnlock(s, body);
+      if (route === 'POST /account/coins') return giveCoins(s, body);
+      // the coins: the account is saved when they change
+      const coins = { 'POST /account/chest': economy.chest, 'POST /account/craft': economy.craft, 'POST /account/scrap': economy.scrap, 'POST /account/finish': economy.finish, 'POST /account/starter': economy.starter }[route];
+      if (coins) { const out = coins(s.account, body); if (out[0] === 200) changed(s.key); return out; }
+      if (route === 'POST /account/race') return economy.race(s.account, body, accountById, changed);
       return putSave(s, body);
     })().then(([status, out]) => reply(res, status, out), e => { console.error('accounts:', e); reply(res, 500, { error: 'server error' }); });
     return true;
   }
 
   const storage = () => (githubToken ? 'gist' : 'file');
-  return { load, handle, hostRoom, creatorOf, flush: () => (saveTimer != null ? saveNow() : saving), stats: () => ({ ready, accounts: accounts.size, storage: storage() }) };
+  return { load, handle, hostRoom, creatorOf, recordSet, tournamentEnded, flush: () => (saveTimer != null ? saveNow() : saving), stats: () => ({ ready, accounts: accounts.size, storage: storage() }) };
 }
 
 module.exports = { createAccounts };
