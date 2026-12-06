@@ -15,16 +15,22 @@ Chaque nouvelle version ajoute son paragraphe en haut de cette liste (le jeu l'a
 **Mise à jour** : ce qu'il faut faire pour passer à cette version (rebuild, serveur…).
 -->
 
-## V2.28 : la Calibra de Coyotte, six motifs et seize pièces
+## V2.28.1 : la Calibra de Coyotte et 5000 GC pour tous
 
 **Nouveautés**
 - **Tout le monde à 5000 Goofy Coins** : à sa prochaine connexion, chaque joueur repart avec exactement 5000 GC, quel que soit son solde d'avant, pour que tout le monde soit sur un pied d'égalité. Les nouveaux comptes démarrent aussi avec 5000 GC.
-- **Nouvelle carrosserie mythique : Calibra de Coyotte**, la voiture de Coyotte : une Opel Calibra 2.0 16V de 1996, dans l'onglet Carrosserie du garage, tirée d'un vrai modèle 3D : ses phares fins, la petite calandre et le logo Opel, le toit ouvrant, la longue vitre arrière, les badges Calibra 16V, le becquet sur le coffre et les feux arrière qui s'allument au freinage.
+- **Nouvelle carrosserie mythique : Calibra de Coyotte**, la voiture de Coyotte : une Opel Calibra 2.0 16V de 1996, dans l'onglet Carrosserie du garage, tirée d'un vrai modèle 3D : ses phares fins, la petite calandre et le logo Opel, le toit ouvrant, la longue vitre arrière, les badges Calibra 16V et les feux arrière qui s'allument au freinage.
 - Comme la Laguna, ce n'est qu'un design : mêmes roues, même physique et même hitbox que les autres carrosseries. Elle prend tous les motifs, toutes les jantes et tous les ailerons : elle sort sans aileron (l'aileron Standard n'en met aucun), à vous d'en choisir un, qui se pose alors sur le coffre.
 - **Le Pack Calibra de Coyotte, à la une de la Boutique** : une nouvelle section « À la une » au-dessus des coffres met en avant la carrosserie, les jantes et le motif de la Calibra, les trois d'un coup pour **5000 GC** (si vous en avez déjà une partie, le pack vous donne celles qui manquent). Elles sortent aussi toujours des coffres.
 - **Nouveau motif mythique : Calibra Ceramic Blue**, le bleu de la voiture de Coyotte, qui ne se change pas (comme le blanc de la Laguna). Il va aussi sur les autres carrosseries.
 - **Nouvelles jantes mythiques : Calibra**, cinq larges branches creusées vers le moyeu et une lèvre polie, à gagner à part dans les coffres.
 - **Son moteur de la Calibra** : un 4 cylindres 2.0 16 soupapes qui monte haut dans les tours, et une **boîte 5 rapports** à elle.
+
+**Mise à jour** : rebuild du jeu, et **redéploiement du serveur sur Render** (les pièces, le pack et la remise à 5000 GC sont gérés par le serveur) : sans lui, la Calibra reste verrouillée et le pack n'apparaît pas.
+
+## V2.28 : six motifs et seize pièces
+
+**Nouveautés**
 - **Six nouveaux motifs**, à gagner dans les coffres de la Boutique (et à recycler) :
   - **Damier** (rare) : l'arrière de la voiture et l'aileron avant en drapeau à damier ;
   - **Circuit imprimé** (épique) : des pistes électroniques dans votre deuxième couleur, des plots dorés à leurs bouts et une puce sur le nez ;
