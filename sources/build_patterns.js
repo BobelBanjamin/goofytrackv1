@@ -205,6 +205,85 @@ const patterns = {
   // Laguna GT Monaco GP: the real car's pearl white all over, locked like the icons' (patch_bundle.js, ICONS); its
   // Monaco GP badge is on the body, on the grille
   dash: '',
+
+  // ---- 2.28: the skins of the shop's gallery. Besides the two colours picked, these use the game's two inks: black
+  // (INK, blue in the picture) and gold (GOLD, black in the picture)
+  // Chequered flag (rare): the rear half and the front wing chequered, as at the finish
+  checkered: checker(0, 1024, 600, 1024, 48) + checker(0, 1024, 12, 92, 27),
+  // Printed circuit (epic): traces in the secondary colour, square bends, gold pads at their ends, a chip on the nose
+  circuit: (() => {
+    const r = rng(23);
+    let out = '';
+    for (let i = 0; i < 26; i++) out += sym(s => {
+      let d = 40 + r() * 400, y = r() * 960, t = '';
+      const pts = [[d, y]];
+      for (let k = 0; k < 4; k++) {
+        if (k % 2 === 0) y = Math.min(1010, y + 40 + r() * 140); else d = Math.max(20, Math.min(470, d + (r() < 0.5 ? -1 : 1) * (30 + r() * 110)));
+        pts.push([d, y]);
+      }
+      for (let k = 0; k < pts.length - 1; k++) t += line(X(s, pts[k][0]), pts[k][1], X(s, pts[k + 1][0]), pts[k + 1][1], 9);
+      const [a, b] = [pts[0], pts[pts.length - 1]];
+      return t + [a, b].map(([pd, py]) => `<circle cx="${round(X(s, pd))}" cy="${round(py)}" r="15" fill="${GOLD}"/><circle cx="${round(X(s, pd))}" cy="${round(py)}" r="6" fill="${G}"/>`).join('');
+    });
+    // the chip, its legs gold
+    out += paint(rect(452, 200, 120, 120), INK);
+    for (let k = 0; k < 6; k++) out += paint(rect(430, 212 + k * 19, 22, 8) + rect(572, 212 + k * 19, 22, 8), GOLD);
+    return out;
+  })(),
+  // Monaco wave (legendary): the Mediterranean rolling in from the tail, wave after wave in the secondary colour
+  // over the primary, gold foam on their crests and gold glints on the water
+  wave: (() => {
+    let out = `<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f00"/><stop offset="0.45" stop-color="#0f0"/></linearGradient></defs>`;
+    for (const [k, y0] of [380, 520, 660, 800].entries()) {
+      const crest = x => y0 + 34 * Math.sin(x / 1024 * Math.PI * (6 + k) + k);
+      let d = `M0 1024`;
+      for (let x = 0; x <= 1024; x += 16) d += `L${x} ${round(crest(x))}`;
+      out += `<path d="${d}L1024 1024Z" fill="url(#sea)" opacity="${0.55 + k * 0.15}"/>`;
+      let foam = '';
+      for (let x = 0; x <= 1024; x += 16) foam += `${x},${round(crest(x))} `;
+      out += `<polyline points="${foam}" fill="none" stroke="${GOLD}" stroke-width="7"/>`;
+    }
+    const r = rng(41);
+    for (let i = 0; i < 40; i++) { const x = round(r() * 1024), y = round(420 + r() * 580), w = round(6 + r() * 10);
+      out += `<polygon points="${x},${y - w} ${x + w / 3},${y} ${x},${y + w} ${x - w / 3},${y}" fill="${GOLD}"/>`; }
+    return out;
+  })(),
+  // Starry night (legendary): a black night sky fading into the primary colour on the lower flanks, gold stars, and a
+  // comet down the spine, its head on the nose in the secondary colour, its tail fading towards the rear wing
+  stars: (() => {
+    let out = `<defs><linearGradient id="sky" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f00"/><stop offset="0.22" stop-color="#00f"/>`
+      + `<stop offset="0.78" stop-color="#00f"/><stop offset="1" stop-color="#f00"/></linearGradient>`
+      + `<linearGradient id="tail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0"/><stop offset="1" stop-color="#0f0" stop-opacity="0"/></linearGradient></defs>`
+      + `<rect width="1024" height="1024" fill="url(#sky)"/>`;
+    const r = rng(5);
+    for (let i = 0; i < 90; i++) {
+      const x = round(r() * 1024), y = round(r() * 1024), w = round(9 + r() * r() * 28);
+      out += `<polygon points="${x},${y - w} ${round(x + w / 4)},${round(y - w / 4)} ${x + w},${y} ${round(x + w / 4)},${round(y + w / 4)} ${x},${y + w} ${round(x - w / 4)},${round(y + w / 4)} ${x - w},${y} ${round(x - w / 4)},${round(y - w / 4)}" fill="${GOLD}"/>`;
+    }
+    out += '<polygon points="452,250 572,250 530,900 494,900" fill="url(#tail)"/>'
+      + `<circle cx="512" cy="250" r="66" fill="${G}"/><circle cx="512" cy="250" r="30" fill="${GOLD}"/>`;
+    return out;
+  })(),
+  // Holographic (mythic): iridescent bands sweeping diagonally, the secondary colour turning gold, then the primary,
+  // and back, with thin gold glints
+  holo: `<defs><linearGradient id="holo" x1="0" y1="0" x2="0.35" y2="0.35" spreadMethod="repeat"><stop offset="0" stop-color="#0f0"/>`
+    + `<stop offset="0.3" stop-color="#000"/><stop offset="0.6" stop-color="#f00"/><stop offset="1" stop-color="#0f0"/></linearGradient></defs>`
+    + `<rect width="1024" height="1024" fill="url(#holo)"/>`
+    + [-2, -1, 0, 1, 2, 3].map(k => paint(line(k * 360 - 200, 0, k * 360 + 824, 1024, 6), GOLD)).join(''),
+  // Lava (mythic): black cooled rock, cracked all over, the cracks glowing in the primary colour with a gold core
+  lava: (() => {
+    const r = rng(17), pts = Array.from({ length: 60 }, () => [r() * 1024, r() * 1024]);
+    const cracks = [];
+    for (const [i, p] of pts.entries()) {
+      const near = pts.map((q, j) => [Math.hypot(q[0] - p[0], q[1] - p[1]), j]).filter(([, j]) => j > i).sort((a, b) => a[0] - b[0]).slice(0, 2);
+      for (const [, j] of near) cracks.push([p, pts[j]]);
+    }
+    let out = `<rect width="1024" height="1024" fill="${INK}"/>`;
+    for (const [a, b] of cracks) out += paint(line(round(a[0]), round(a[1]), round(b[0]), round(b[1]), 22), P);
+    for (const [a, b] of cracks) out += paint(line(round(a[0]), round(a[1]), round(b[0]), round(b[1]), 7), GOLD);
+    for (const [x, y] of pts) out += `<circle cx="${round(x)}" cy="${round(y)}" r="14" fill="${P}"/><circle cx="${round(x)}" cy="${round(y)}" r="6" fill="${GOLD}"/>`;
+    return out;
+  })(),
 };
 // ---- shapes (function declarations: hoisted, used above)
 function paint(svg, colour) { return svg.replace(/fill="#0f0"/g, `fill="${colour}"`); }

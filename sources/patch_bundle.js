@@ -38,17 +38,18 @@ const circuitParts = c => [...(OPEN_PITS[c.model] ? [['RoadOpen', OPEN_PITS[c.mo
 // The mod's car patterns (build_patterns.js), numbered 16 on after the game's: never reorder them, a car
 // saved with one keeps its number (apex-rarity.js names them in this order)
 const MOD_PATTERNS = ['monaco', 'bignumber', 'diagonal', 'wingtips', 'dotted', 'camo', 'lightning', 'flames', 'tiger', 'barcode', 'carbon',
-  'spa', 'strasbourg', 'dijon', 'montbeliard', 'coaster', 'killer_loop', 'goofy', 'champion', 'mp4_7a', 'r26', 'dash'];
+  'spa', 'strasbourg', 'dijon', 'montbeliard', 'coaster', 'killer_loop', 'goofy', 'champion', 'mp4_7a', 'r26', 'dash',
+  'checkered', 'circuit', 'wave', 'stars', 'holo', 'lava'];
 // The mod's wings (build_car.js draws Wing0.., apex-rarity.js names them in this order)
-const WING_COUNT = 10;
+const WING_COUNT = 15;
 // The mod's bodies (build_car.js: the car's own Body, then Body1..), and its rims and exhausts after the game's
 // 12 and 8 (Wheel12.., Exhaust8..)
-const BODY_COUNT = 4, MOD_RIMS = 3, MOD_EXHAUSTS = 2;
+const BODY_COUNT = 4, MOD_RIMS = 9, MOD_EXHAUSTS = 7;
 // The Laguna Coupé (Body3) wears its wings as build_car.js fits them onto it (WingNL: the rear one up on its boot
 // lid, the brake light its tail lights)
 const LAGUNA_BODY = 3;
 // The rims whose tyres are lettered: on the side the game mirrors, turned round instead (build_car.js)
-const TURNED_RIMS = [12, 13];
+const TURNED_RIMS = [12, 13, 18];
 // The icons' patterns (apex-rarity.js): real cars' liveries, which keep their own colours. The car style gives
 // them in place of the primary and secondary colours (those picked stay for the other patterns), and their wings
 // take the pattern. [primary, secondary] by pattern, then the colours of its two inks when they are not black and

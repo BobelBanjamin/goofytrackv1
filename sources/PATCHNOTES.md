@@ -15,6 +15,37 @@ Chaque nouvelle version ajoute son paragraphe en haut de cette liste (le jeu l'a
 **Mise à jour** : ce qu'il faut faire pour passer à cette version (rebuild, serveur…).
 -->
 
+## V2.28 : six motifs et seize pièces
+
+**Nouveautés**
+- **Six nouveaux motifs**, à gagner dans les coffres de la Boutique (et à recycler) :
+  - **Damier** (rare) : l'arrière de la voiture et l'aileron avant en drapeau à damier ;
+  - **Circuit imprimé** (épique) : des pistes électroniques dans votre deuxième couleur, des plots dorés à leurs bouts et une puce sur le nez ;
+  - **Vague de Monaco** (légendaire) : des vagues qui déferlent depuis l'arrière, écume et reflets dorés ;
+  - **Nuit étoilée** (légendaire) : un ciel noir semé d'étoiles dorées, vos couleurs sur les flancs, une comète sur le nez dont la queue file vers l'aileron ;
+  - **Holographique** (mythique) : des reflets en diagonale qui passent de votre deuxième couleur à l'or puis à la première ;
+  - **Lave** (mythique) : une roche noire craquelée de partout, les fissures brûlantes dans votre couleur principale, avec un cœur doré.
+- **Six nouvelles jantes** :
+  - **Cinq branches** (rare) : cinq larges branches ;
+  - **Turbine GT** (très rare) : dix-huit pales inclinées comme une turbine, un moyeu pointu ;
+  - **Mesh** (épique) : des rayons croisés en treillis ;
+  - **Enjoliveur lisse** (épique) : un disque bombé, un anneau chromé et le monogramme GT ;
+  - **Fil à rayons** (légendaire) : quarante rayons croisés et un écrou papillon chromé ;
+  - **Néon** (mythique) : un anneau lumineux cyan autour de la jante et du moyeu.
+- **Cinq nouveaux échappements** :
+  - **Double sortie** (rare) et **Quadruple** (très rare) ;
+  - **Trompette** (épique) : une sortie qui s'évase en pavillon ;
+  - **Orgue** (légendaire) : sept tuyaux debout, le plus haut au milieu ;
+  - **Réacteur** (mythique) : une tuyère à volets avec une lueur bleue au fond.
+- **Cinq nouveaux ailerons** :
+  - **Double étage** (rare) : un second étage plus large au-dessus de l'aileron arrière ;
+  - **Col de cygne** (très rare) : l'aileron arrière suspendu par deux mâts qui passent par-dessus ;
+  - **Requin** (épique) : un grand aileron dorsal sur le capot moteur et des dérives dentelées ;
+  - **Ventilateur** (légendaire) : une turbine carénée au milieu de l'aileron arrière ;
+  - **Ailes d'ange** (mythique) : deux ailes de plumes qui s'ouvrent vers le ciel, l'aileron avant relevé au bout.
+
+**Mise à jour** : rebuild du jeu, et **redéploiement du serveur sur Render** (le catalogue des pièces, `server/catalogue.json`, a changé) : sans lui, les nouveaux motifs et les nouvelles pièces restent verrouillés et ne sortent pas des coffres.
+
 ## V2.27 : les Goofy Coins
 
 **Nouveautés**

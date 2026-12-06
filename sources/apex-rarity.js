@@ -71,6 +71,13 @@
     { fr: 'Renault R26 2006', en: 'Renault R26 2006', rarity: 'icon', unlock: 'r26' },
     // the Laguna's (Body3): the real car's pearl white, locked (patch_bundle.js, ICONS)
     { fr: 'Laguna GT Monaco GP', en: 'Laguna GT Monaco GP', rarity: 'mythic' },
+    // 2.28, from the shop's gallery (build_patterns.js)
+    { fr: 'Damier',            en: 'Chequered flag',    rarity: 'rare' },
+    { fr: 'Circuit imprimé',   en: 'Printed circuit',   rarity: 'epic' },
+    { fr: 'Vague de Monaco',   en: 'Monaco wave',       rarity: 'legendary' },
+    { fr: 'Nuit étoilée',      en: 'Starry night',      rarity: 'legendary' },
+    { fr: 'Holographique',     en: 'Holographic',       rarity: 'mythic' },
+    { fr: 'Lave',              en: 'Lava',              rarity: 'mythic' },
   ];
   // by the game's model index (Wheel0..11, PolyTrack's own; the first three were the free ones)
   const RIMS = [
@@ -91,6 +98,13 @@
     { fr: 'Renault R26 2006', en: 'Renault R26 2006', rarity: 'icon', unlock: 'r26' },
     // the Laguna GT Monaco GP's (Wheel14), with its body
     { fr: 'Laguna GT Monaco GP', en: 'Laguna GT Monaco GP', rarity: 'mythic' },
+    // 2.28 (Wheel15..)
+    { fr: 'Cinq branches',     en: 'Five spoke',        rarity: 'rare' },
+    { fr: 'Turbine GT',        en: 'Turbine GT',        rarity: 'veryRare' },
+    { fr: 'Mesh',              en: 'Mesh',              rarity: 'epic' },
+    { fr: 'Enjoliveur lisse',  en: 'Smooth hubcap',     rarity: 'epic' },
+    { fr: 'Fil à rayons',      en: 'Wire spoke',        rarity: 'legendary' },
+    { fr: 'Néon',              en: 'Neon',              rarity: 'mythic' },
   ];
   // by the game's model index (Exhaust0..7, PolyTrack's own; the first two were the free ones)
   const EXHAUSTS = [
@@ -105,6 +119,12 @@
     // the mod's (build_car.js, Exhaust8..)
     { fr: 'McLaren MP4/7A 1992', en: 'McLaren MP4/7A 1992', rarity: 'icon', unlock: 'mp4_7a' },
     { fr: 'Renault R26 2006', en: 'Renault R26 2006', rarity: 'icon', unlock: 'r26' },
+    // 2.28 (Exhaust10..)
+    { fr: 'Double sortie',     en: 'Twin',              rarity: 'rare' },
+    { fr: 'Quadruple',         en: 'Quad',              rarity: 'veryRare' },
+    { fr: 'Trompette',         en: 'Trumpet',           rarity: 'epic' },
+    { fr: 'Orgue',             en: 'Organ',             rarity: 'legendary' },
+    { fr: 'Réacteur',          en: 'Jet',               rarity: 'mythic' },
   ];
   // by the mod's model index (Wing0..7, build_car.js draws them in this order)
   const WINGS = [
@@ -118,6 +138,12 @@
     { fr: 'Mouette',           en: 'Gull wing',         rarity: 'mythic' },
     { fr: 'McLaren MP4/7A 1992', en: 'McLaren MP4/7A 1992', rarity: 'icon', unlock: 'mp4_7a' },
     { fr: 'Renault R26 2006', en: 'Renault R26 2006', rarity: 'icon', unlock: 'r26' },
+    // 2.28
+    { fr: 'Double étage',      en: 'Double deck',       rarity: 'rare' },
+    { fr: 'Col de cygne',      en: 'Swan neck',         rarity: 'veryRare' },
+    { fr: 'Requin',            en: 'Shark',             rarity: 'epic' },
+    { fr: 'Ventilateur',       en: 'Fan',               rarity: 'legendary' },
+    { fr: "Ailes d'ange",      en: 'Angel wings',       rarity: 'mythic' },
   ];
   // by the mod's body index (build_car.js: Body, then Body1..)
   const BODIES = [

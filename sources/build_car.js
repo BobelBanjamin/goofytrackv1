@@ -311,6 +311,90 @@ const WINGS = [
     plate(f, [[-1.45, -0.30], [-1.62, 0.04], [-1.74, 0.05], [-1.62, -0.33]], 0, 0.01);
     box(light, 0, -0.525, -1.962, 0.07, 0.07, 0.014);
   },
+  // 10 Double deck: the standard rear wing, and above it on tall endplates a wider second deck; a second full-span
+  // plane over the front wing
+  ({ w, f, light }) => {
+    standardFront(w);
+    wing(w, airfoil(0.10, { thickness: 0.11, camber: 0.05, aoa: 8 }), span(FRONT_SPAN, () => ({ z: 1.96, y: -0.47 })));
+    pair(x => plate(w, [[2.00, -0.655], [2.00, -0.44], [1.86, -0.44], [1.70, -0.470], [1.70, -0.655]], x), 0.786);
+    wing(w, airfoil(0.24, { thickness: 0.12, camber: 0.07, aoa: 12 }), span(REAR_SPAN, () => ({ z: -1.60, y: 0.035 })));
+    wing(w, airfoil(0.13, { thickness: 0.11, camber: 0.06, aoa: 32 }), span(REAR_SPAN, () => ({ z: -1.835, y: 0.108 })));
+    const up = [-0.58, -0.29, 0, 0.29, 0.58];
+    wing(w, airfoil(0.22, { thickness: 0.11, camber: 0.07, aoa: 10 }), span(up, () => ({ z: -1.62, y: 0.30 })));
+    wing(w, airfoil(0.11, { thickness: 0.11, camber: 0.06, aoa: 28 }), span(up, () => ({ z: -1.835, y: 0.36 })));
+    standardEndplates(w, 0.33);
+    pair(x => plate(w, [[-1.56, 0.24], [-1.56, 0.42], [-1.98, 0.42], [-1.98, 0.24]], x), 0.586);
+    beamWing(f);
+    swanNeck(f);
+    lights(light, 0.586, 0.30, -1.982, 0.14);
+  },
+  // 11 Swan neck: the rear wing hung from above by two pylons arching over it from the engine cover, set higher
+  ({ w, f, light }) => {
+    standardFront(w);
+    wing(w, airfoil(0.25, { thickness: 0.12, camber: 0.07, aoa: 11 }), span(REAR_SPAN, () => ({ z: -1.60, y: 0.11 })));
+    wing(w, airfoil(0.13, { thickness: 0.11, camber: 0.06, aoa: 30 }), span(REAR_SPAN, () => ({ z: -1.845, y: 0.185 })));
+    pair(x => plate(w, [[-1.52, -0.30], [-1.52, 0.20], [-1.60, 0.28], [-1.97, 0.28], [-1.97, -0.05], [-1.84, -0.30]], x), 0.476);
+    pair(x => plate(f, [[-1.22, -0.06], [-1.34, 0.12], [-1.50, 0.25], [-1.66, 0.30], [-1.78, 0.28], [-1.80, 0.235], [-1.70, 0.205],
+      [-1.62, 0.215], [-1.50, 0.20], [-1.38, 0.08], [-1.30, -0.09]], x, 0.009), 0.13);
+    beamWing(f);
+    lights(light, 0.476, 0.11, -1.972, 0.16);
+  },
+  // 12 Shark: a tall fin along the engine cover up to the rear wing, endplates with a toothed trailing edge, swept
+  // front endplates like fins
+  ({ w, f, light }) => {
+    [[1.99, -0.625, 0.125, 3], [1.89, -0.606, 0.105, 13], [1.805, -0.578, 0.095, 24]].forEach(([z, y, chord, aoa], e) =>
+      wing(w, airfoil(chord, { thickness: 0.11, camber: 0.05, aoa }), span(FRONT_SPAN, x => ({ z, y: y - e * 0.012 * (x / 0.78) ** 2 }))));
+    pair(x => plate(w, [[2.02, -0.655], [1.98, -0.60], [1.80, -0.40], [1.70, -0.40], [1.74, -0.50], [1.68, -0.655]], x), 0.786);
+    wing(w, airfoil(0.24, { thickness: 0.12, camber: 0.07, aoa: 12 }), span(REAR_SPAN, () => ({ z: -1.60, y: 0.035 })));
+    wing(w, airfoil(0.13, { thickness: 0.11, camber: 0.06, aoa: 32 }), span(REAR_SPAN, () => ({ z: -1.835, y: 0.108 })));
+    const teeth = [];
+    for (let k = 0; k < 5; k++) { const y = 0.19 - k * 0.11; teeth.push([-1.97, y], [-2.03, y - 0.03], [-1.97, y - 0.055]); }
+    pair(x => plate(w, [[-1.50, -0.40], [-1.50, 0.10], [-1.58, 0.19], ...teeth, [-1.92, -0.40]], x), 0.476);
+    plate(w, [[-0.62, 0.15], [-0.78, 0.25], [-1.10, 0.27], [-1.60, 0.10], [-1.60, -0.13], [-1.25, -0.03], [-0.90, 0.09]], 0, 0.006);
+    beamWing(f);
+    swanNeck(f);
+    lights(light, 0.476, 0.02, -1.972, 0.16);
+  },
+  // 13 Fan: a ducted fan in the middle of the rear wing, its two halves either side, the blades turned to the wind
+  ({ w, f, light }) => {
+    standardFront(w);
+    const cy = 0.05, cz = -1.70;
+    for (const s of [1, -1]) {
+      const xs = s > 0 ? [0.17, 0.32, 0.47] : [-0.47, -0.32, -0.17];
+      wing(w, airfoil(0.24, { thickness: 0.12, camber: 0.07, aoa: 12 }), span(xs, () => ({ z: -1.60, y: 0.035 })));
+      wing(w, airfoil(0.13, { thickness: 0.11, camber: 0.06, aoa: 32 }), span(xs, () => ({ z: -1.835, y: 0.108 })));
+    }
+    latheZ(w, [[-1.58, 0.170], [-1.60, 0.180], [-1.84, 0.180], [-1.86, 0.170], [-1.84, 0.160], [-1.60, 0.160], [-1.58, 0.170]], 0, cy, 40);
+    latheZ(f, [[-1.66, 0.0], [-1.66, 0.035], [-1.74, 0.045], [-1.82, 0.03], [-1.84, 0.0]], 0, cy, 20);
+    for (let k = 0; k < 7; k++) {
+      const a = 2 * Math.PI * k / 7, P = (r, t, z) => [r * Math.cos(a) - t * Math.sin(a), cy + r * Math.sin(a) + t * Math.cos(a), z];
+      hexa(f, [P(0.04, 0.03, -1.70), P(0.158, 0.05, -1.70), P(0.158, -0.05, -1.76), P(0.04, -0.03, -1.76),
+        P(0.04, 0.036, -1.706), P(0.158, 0.056, -1.706), P(0.158, -0.044, -1.766), P(0.04, -0.024, -1.766)]);
+    }
+    standardEndplates(w);
+    beamWing(f);
+    plate(f, [[-1.45, -0.28], [-1.62, -0.11], [-1.78, -0.11], [-1.62, -0.31]], 0, 0.012);
+    lights(light, 0.476, 0.02, -1.972, 0.16);
+  },
+  // 14 Angel wings: at the back two wings of feathers fanning up and out from the middle, at the front planes whose
+  // tips sweep up like the ends of a wing
+  ({ w, f, light }) => {
+    const t = x => Math.abs(x) / 0.78;
+    [[1.99, -0.625, 0.125, 3], [1.89, -0.606, 0.105, 15]].forEach(([z, y, chord, aoa]) =>
+      wing(w, airfoil(chord, { thickness: 0.11, camber: 0.05, aoa }), span(FRONT_SPAN, x => ({ z: z - 0.10 * t(x) ** 2, y: y + 0.16 * t(x) ** 3 }))));
+    pair(x => plate(w, [[1.90, -0.50], [1.86, -0.40], [1.72, -0.34], [1.62, -0.36], [1.76, -0.46]], x), 0.786);
+    for (const s of [1, -1])
+      [[6, 0.78, 0.095], [20, 0.72, 0.092], [34, 0.65, 0.088], [48, 0.56, 0.082], [62, 0.47, 0.074], [76, 0.37, 0.064]].forEach(([deg, L, W], k) => {
+        const a = deg * Math.PI / 180, dx = s * Math.cos(a), dy = Math.sin(a), nx = -dy, ny = s * Math.cos(a) * s;
+        const pts = [], N = 10;
+        for (let i = 0; i <= N; i++) { const u = i / N, h = W * Math.sin(Math.PI * Math.min(1, u * 0.62 + 0.06)) * (i === N ? 0.15 : 1); pts.push([s * 0.05 + dx * L * u + s * nx * h * 0.3, -0.02 + dy * L * u + ny * h * 0.3]); }
+        for (let i = N; i >= 0; i--) { const u = i / N, h = W * Math.sin(Math.PI * Math.min(1, u * 0.62 + 0.06)) * (i === N ? 0.15 : 1); pts.push([s * 0.05 + dx * L * u - s * nx * h, -0.02 + dy * L * u - ny * h]); }
+        const z = -1.62 - k * 0.045, poly = s > 0 ? pts : pts.slice().reverse();
+        extrude(w, poly, z - 0.008, z + 0.008, (x, y, zz) => [x, y, zz]);
+      });
+    plate(f, [[-1.45, -0.28], [-1.58, 0.0], [-1.90, 0.0], [-1.78, -0.31]], 0, 0.02);
+    box(light, 0, -0.525, -1.962, 0.07, 0.07, 0.014);
+  },
 ];
 
 // ---------------------------------------------------------------- Halo, driver, mirrors
@@ -649,6 +733,7 @@ const GLYPHS = {
   O:[[[0.15, 0], [0.45, 0], [0.6, 0.2], [0.6, 0.8], [0.45, 1], [0.15, 1], [0, 0.8], [0, 0.2], [0.15, 0]]],
   R: [[[0, 0], [0, 1], [0.45, 1], [0.6, 0.85], [0.6, 0.65], [0.45, 0.5], [0, 0.5]], [[0.3, 0.5], [0.6, 0]]],
   U: [[[0, 1], [0, 0.2], [0.15, 0], [0.45, 0], [0.6, 0.2], [0.6, 1]]],
+  T: [[[0, 1], [0.6, 1]], [[0.3, 1], [0.3, 0]]],
   Y:[[[0, 1], [0.3, 0.5], [0.6, 1]], [[0.3, 0.5], [0.3, 0]]],
 };
 // a word around the sidewall, centred at angle at (0 = top, reading clockwise seen from +x), letters h high from r0
@@ -665,6 +750,45 @@ function tyreWord(part, word, at, { x = 0.1736, r0 = 0.274, h = 0.040, stroke = 
     }
   });
 }
+// around the z axis, for the exhausts and the fan: profile [z, r] about (xc, yc)
+const latheZ = (part, profile, xc, yc, N = 36) => loft(profile.map(([z, r]) => Array.from({ length: N }, (_, k) => [xc + r * Math.cos(2 * Math.PI * k / N), yc + r * Math.sin(2 * Math.PI * k / N), z])), part, {});
+// a ring of tube: about the x axis at x (rims), or about the z axis at (cx, cy, z)
+const torus = (part, x, R, r, N = 48) => tube(part, Array.from({ length: N + 1 }, (_, k) => [x, R * Math.cos(2 * Math.PI * k / N), R * Math.sin(2 * Math.PI * k / N)]), r, { sides: 8, caps: false });
+const torus3 = (part, cx, cy, z, R, r, N = 40) => tube(part, Array.from({ length: N + 1 }, (_, k) => [cx + R * Math.cos(2 * Math.PI * k / N), cy + R * Math.sin(2 * Math.PI * k / N), z]), r, { sides: 8, caps: false });
+// the 2.28 rims' common parts: the barrel (the Laguna's), the brake disc, a hub with its centre-lock nut
+const barrel = rim => lathe(rim, [[-0.143, 0.252], [0.150, 0.252], [0.170, 0.258], [0.172, 0.250], [0.164, 0.243], [0.14, 0.238], [-0.12, 0.238]]);
+const disc = metal => { lathe(metal, [[0.05, 0.215], [0.05, 0.10]], 30); lathe(metal, [[0.03, 0.215], [0.03, 0.10]], 30); };
+function hub(rim, metal, r, x) {
+  lathe(rim, [[x - 0.05, r], [x + 0.006, r], [x + 0.014, r - 0.012]], 30);
+  cap(rim, Array.from({ length: 30 }, (_, k) => [x + 0.014, (r - 0.012) * Math.cos(2 * Math.PI * k / 30), (r - 0.012) * Math.sin(2 * Math.PI * k / 30)]), true);
+  const nut = [[x + 0.014, 0.034], [x + 0.036, 0.034]].map(([xx, rr]) => Array.from({ length: 6 }, (_, k) => [xx, rr * Math.cos(Math.PI * k / 3), rr * Math.sin(Math.PI * k / 3)]));
+  loft(nut, metal);
+  cap(metal, nut[1], true);
+}
+// a flat spoke from r1 (at angle a, face at x1) to r2 (at a + twist, face at x2), w1 to w2 wide, d deep
+function bar(part, a, r1, r2, w1, w2, x1, x2, d, twist = 0) {
+  const b = a + twist, at = (r, t, x, aa) => [x, r * Math.cos(aa) - t * Math.sin(aa), r * Math.sin(aa) + t * Math.cos(aa)];
+  hexa(part, [at(r1, -w1 / 2, x1, a), at(r2, -w2 / 2, x2, b), at(r2, w2 / 2, x2, b), at(r1, w1 / 2, x1, a),
+    at(r1, -w1 / 2, x1 - d, a), at(r2, -w2 / 2, x2 - d, b), at(r2, w2 / 2, x2 - d, b), at(r1, w1 / 2, x1 - d, a)]);
+}
+// a word flat on a rim's face at x, centred, letters h high
+function faceWord(part, word, { x, h, stroke = 0.16, advance = 0.9 }) {
+  const length = (word.length * advance - (advance - 0.6)) * h;
+  const place = (s, v) => [x, (v - 0.5) * h, -(s - length / 2)];
+  [...word].forEach((ch, i) => {
+    for (const line of GLYPHS[ch]) for (let k = 0; k < line.length - 1; k++) {
+      const [u1, v1] = line[k], [u2, v2] = line[k + 1];
+      const l = Math.hypot(u2 - u1, v2 - v1), du = (u2 - u1) / l, dv = (v2 - v1) / l, hw = stroke / 2;
+      const at_ = (u, v, e, n) => place((i * advance + u + du * e - dv * n) * h, v + dv * e + du * n);
+      part.quad(part.v(...at_(u1, v1, -hw, -hw)), part.v(...at_(u2, v2, hw, -hw)), part.v(...at_(u2, v2, hw, hw)), part.v(...at_(u1, v1, -hw, hw)));
+    }
+  });
+}
+// a round tailpipe from z0 back to z1, black inside
+const pipe = (metal, b, x, y, z0, z1, r) => {
+  tube(metal, [[x, y, z0], [x, y, z1]], r, { sides: 16, caps: false });
+  cap(b, Array.from({ length: 16 }, (_, k) => [x + r * 0.85 * Math.cos(2 * Math.PI * k / 16), y + r * 0.85 * Math.sin(2 * Math.PI * k / 16), z1 + 0.006]), false);
+};
 const RIMS = [
   // 12 MP4/7A 1992 (icon): six-spoke rims dished in (the rims' colour: black for the real one), a centre-lock nut,
   // and the tyres' lettering (gold or black, from the rims' colour: patch_bundle.js, LETTERING)
@@ -744,6 +868,66 @@ const RIMS = [
         P(t1 - nt, r1 - nr, 0.147), P(t2 - nt, r2 - nr, 0.147), P(t2 + nt, r2 + nr, 0.147), P(t1 + nt, r1 + nr, 0.147)]);
     }
   },
+  // 15 Five spoke: five broad flat spokes, a plain cap
+  ({ rim, metal }) => {
+    barrel(rim);
+    disc(metal);
+    for (let k = 0; k < 5; k++) bar(rim, 2 * Math.PI * k / 5, 0.07, 0.236, 0.038, 0.030, 0.150, 0.150, 0.026);
+    hub(rim, metal, 0.075, 0.150);
+  },
+  // 16 Turbine: eighteen blades pitched like a fan's, a pointed hub
+  ({ rim, metal }) => {
+    barrel(rim);
+    disc(metal);
+    for (let k = 0; k < 18; k++) {
+      const a = 2 * Math.PI * k / 18, at = (r, t, x) => [x, r * Math.cos(a) - t * Math.sin(a), r * Math.sin(a) + t * Math.cos(a)];
+      hexa(rim, [at(0.07, 0.022, 0.158), at(0.236, 0.032, 0.158), at(0.236, -0.032, 0.112), at(0.07, -0.022, 0.112),
+        at(0.07, 0.016, 0.162), at(0.236, 0.026, 0.162), at(0.236, -0.038, 0.116), at(0.07, -0.028, 0.116)]);
+    }
+    lathe(rim, [[0.10, 0.075], [0.155, 0.075], [0.175, 0.045], [0.19, 0.0]], 30);
+  },
+  // 17 Mesh: ten spokes crossing in a lattice between the hub and the rim
+  ({ rim, metal }) => {
+    barrel(rim);
+    disc(metal);
+    for (let k = 0; k < 10; k++) {
+      const a = 2 * Math.PI * k / 10;
+      bar(rim, a, 0.07, 0.236, 0.014, 0.012, 0.150, 0.146, 0.016, 0.42);
+      bar(rim, a, 0.07, 0.236, 0.014, 0.012, 0.136, 0.132, 0.016, -0.42);
+    }
+    lathe(rim, [[0.14, 0.236], [0.156, 0.236], [0.156, 0.218], [0.14, 0.218]], 40);
+    hub(rim, metal, 0.075, 0.150);
+  },
+  // 18 Smooth hubcap: a full domed disc in the rims' colour, a chrome ring and the GT monogram (lettering colour)
+  ({ rim, chrome, text }) => {
+    barrel(rim);
+    lathe(rim, [[0.15, 0.240], [0.158, 0.205], [0.166, 0.13], [0.170, 0.06], [0.171, 0.0]], 40);
+    torus(chrome, 0.163, 0.205, 0.006);
+    faceWord(text, 'GT', { x: 0.1735, h: 0.07 });
+  },
+  // 19 Wire: forty laced wire spokes from a narrow hub, a two-eared chrome spinner
+  ({ rim, metal, chrome }) => {
+    barrel(rim);
+    disc(metal);
+    for (let k = 0; k < 40; k++) {
+      const a = 2 * Math.PI * k / 40, outer = k % 2 === 0, s = k % 4 < 2 ? 1 : -1;
+      const hubX = outer ? 0.135 : 0.02, rimX = outer ? 0.05 : 0.13, b = a + s * 0.30;
+      tube(rim, [[hubX, 0.055 * Math.cos(a), 0.055 * Math.sin(a)], [rimX, 0.236 * Math.cos(b), 0.236 * Math.sin(b)]], 0.0035, { sides: 4 });
+    }
+    lathe(chrome, [[0.0, 0.06], [0.14, 0.06], [0.15, 0.05], [0.15, 0.035]], 24);
+    lathe(chrome, [[0.15, 0.035], [0.175, 0.035], [0.18, 0.0]], 24);
+    pair(s => hexa(chrome, [[0.178, s * 0.02, -0.012], [0.178, s * 0.10, -0.008], [0.178, s * 0.10, 0.008], [0.178, s * 0.02, 0.012],
+      [0.160, s * 0.02, -0.012], [0.160, s * 0.10, -0.008], [0.160, s * 0.10, 0.008], [0.160, s * 0.02, 0.012]]), 1);
+  },
+  // 20 Neon: six thin dark spokes, a glowing ring round the rim and round the hub
+  ({ rim, metal, glow }) => {
+    barrel(rim);
+    disc(metal);
+    for (let k = 0; k < 6; k++) bar(rim, 2 * Math.PI * k / 6 + 0.26, 0.07, 0.236, 0.010, 0.008, 0.150, 0.146, 0.018);
+    torus(glow, 0.158, 0.226, 0.008);
+    torus(glow, 0.160, 0.078, 0.007);
+    hub(rim, metal, 0.07, 0.150);
+  },
 ];
 const EXHAUSTS = [
   // 8 MP4/7A 1992 (icon): two oval pipes either side of the gearbox, low over the diffuser
@@ -761,6 +945,41 @@ const EXHAUSTS = [
       tube(b, [[s * 0.165, -0.27, -1.12], [s * 0.1695, -0.238, -1.185]], 0.035, { sides: 16, flatten: 0.7 });
       tube(b, smoothPath([[s * 0.152, -0.36, -0.99], [s * 0.158, -0.31, -1.06], [s * 0.163, -0.285, -1.11]], 2), 0.062, { sides: 16, flatten: 0.5, caps: false });
     }
+  },
+  // 10 Twin: two round pipes side by side over the diffuser, black inside
+  ({ metal, black: b }) => {
+    for (const s of [1, -1]) pipe(metal, b, s * 0.055, -0.42, -1.55, -1.93, 0.030);
+  },
+  // 11 Quad: four pipes, two by two
+  ({ metal, black: b }) => {
+    for (const s of [1, -1]) for (const y of [-0.385, -0.455]) pipe(metal, b, s * 0.045, y, -1.55, -1.93, 0.026);
+  },
+  // 12 Trumpet: a single pipe flaring into a wide bell
+  ({ metal, black: b }) => {
+    latheZ(metal, [[-1.55, 0.034], [-1.80, 0.034], [-1.88, 0.045], [-1.93, 0.065], [-1.965, 0.088], [-1.97, 0.084], [-1.93, 0.058], [-1.88, 0.038], [-1.84, 0.028]], 0, -0.40, 28);
+    cap(b, Array.from({ length: 28 }, (_, k) => [0.028 * Math.cos(2 * Math.PI * k / 28), -0.40 + 0.028 * Math.sin(2 * Math.PI * k / 28), -1.84]), false);
+  },
+  // 13 Organ: seven pipes standing up from a manifold, the tallest in the middle, open towards the back
+  ({ metal, black: b }) => {
+    tube(metal, [[-0.17, -0.45, -1.88], [0.17, -0.45, -1.88]], 0.026, { sides: 12 });
+    [-0.15, -0.10, -0.05, 0, 0.05, 0.10, 0.15].forEach(x => {
+      const top = -0.12 - 0.18 * (Math.abs(x) / 0.15) ** 1.3;
+      tube(metal, smoothPath([[x, -0.45, -1.88], [x, top - 0.03, -1.88], [x, top, -1.895], [x, top + 0.005, -1.92]], 3), 0.019, { sides: 12, caps: false });
+      cap(b, Array.from({ length: 12 }, (_, k) => [x + 0.016 * Math.cos(2 * Math.PI * k / 12), top + 0.005 + 0.016 * Math.sin(2 * Math.PI * k / 12), -1.921]), false);
+    });
+  },
+  // 14 Jet: a jet engine's nozzle, its petals closing in, a centre cone, a blue glow inside
+  ({ metal, black: b, glow }) => {
+    const y = -0.40;
+    latheZ(metal, [[-1.55, 0.05], [-1.62, 0.075], [-1.78, 0.085], [-1.95, 0.068], [-1.955, 0.062], [-1.80, 0.074], [-1.70, 0.07]], 0, y, 32);
+    for (let k = 0; k < 12; k++) {
+      const a = 2 * Math.PI * (k + 0.5) / 12, P = (r, z) => [r * Math.cos(a), y + r * Math.sin(a), z];
+      tube(metal, [P(0.086, -1.80), P(0.069, -1.952)], 0.005, { sides: 4 });
+    }
+    cap(b, Array.from({ length: 32 }, (_, k) => [0.07 * Math.cos(2 * Math.PI * k / 32), y + 0.07 * Math.sin(2 * Math.PI * k / 32), -1.70]), false);
+    cap(glow, Array.from({ length: 32 }, (_, k) => [0.064 * Math.cos(2 * Math.PI * k / 32), y + 0.064 * Math.sin(2 * Math.PI * k / 32), -1.86]), false);
+    latheZ(metal, [[-1.80, 0.03], [-1.86, 0.026], [-1.92, 0.0]], 0, y, 20);
+    torus3(glow, 0, y, -1.945, 0.064, 0.006);
   },
 ];
 
@@ -890,16 +1109,19 @@ WINGS.forEach((build, i) => {
   addMesh('Wing' + i + 'L', [[parts.w, 'Wing'], [parts.f, 'Metal'], [parts.light, 'BrakeLight']].filter(([p]) => p.count > 0).map(([p, m]) => primitive(p, matIndex(m), { withUv: true })));
 });
 // the game's tyre, as Wheel0 has it (Draco compressed: its primitive is shared as it is)
+// the glowing parts of the 2.28 rims (neon) and exhausts (jet)
+json.materials.push({ name: 'Neon', emissiveFactor: [0.15, 0.95, 1.0], pbrMetallicRoughness: { baseColorFactor: [0.3, 1.0, 1.0, 1], metallicFactor: 0, roughnessFactor: 0.4 } });
+json.materials.push({ name: 'Jet', emissiveFactor: [0.2, 0.55, 1.0], pbrMetallicRoughness: { baseColorFactor: [0.35, 0.65, 1.0, 1], metallicFactor: 0, roughnessFactor: 0.4 } });
 const tyre = json.meshes[json.nodes.find(n => n.name === 'Wheel0').mesh].primitives.find(p => json.materials[p.material].name === 'Tire');
 RIMS.forEach((build, i) => {
-  const parts = { rim: new Part(), metal: new Part(), text: new Part(), chrome: new Part() };
+  const parts = { rim: new Part(), metal: new Part(), text: new Part(), chrome: new Part(), glow: new Part() };
   build(parts);
-  addMesh('Wheel' + (12 + i), [tyre, ...[[parts.rim, 'Rim'], [parts.metal, 'Metal'], [parts.text, 'TireText'], [parts.chrome, 'Chrome']].filter(([p]) => p.count > 0).map(([p, m]) => primitive(p, matIndex(m), { bare: true }))]);
+  addMesh('Wheel' + (12 + i), [tyre, ...[[parts.rim, 'Rim'], [parts.metal, 'Metal'], [parts.text, 'TireText'], [parts.chrome, 'Chrome'], [parts.glow, 'Neon']].filter(([p]) => p.count > 0).map(([p, m]) => primitive(p, matIndex(m), { bare: true }))]);
 });
 EXHAUSTS.forEach((build, i) => {
-  const parts = { metal: new Part(), black: new Part() };
+  const parts = { metal: new Part(), black: new Part(), glow: new Part() };
   build(parts);
-  addMesh('Exhaust' + (8 + i), [[parts.metal, 'Metal'], [parts.black, 'AirIntake']].map(([p, m]) => primitive(p, matIndex(m), { bare: true })));
+  addMesh('Exhaust' + (8 + i), [[parts.metal, 'Metal'], [parts.black, 'AirIntake'], [parts.glow, 'Jet']].filter(([p]) => p.count > 0).map(([p, m]) => primitive(p, matIndex(m), { bare: true })));
 });
 
 json.buffers[0].byteLength = binSize;
