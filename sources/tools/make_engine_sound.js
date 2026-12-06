@@ -26,6 +26,12 @@
 // out. Over them the diesel's clatter: a breath of noise from about 350 Hz to 2.5 kHz, in a short knock at each
 // firing (CLATTER) rather than a steady hiss, and the turbos' whistle, faint, high above the rest (WHISTLE).
 //
+// calibra, the Calibra's 2.0 16V (Opel C20XE, 136 hp in 1996, an inline four, petrol): no recording either. Two
+// firings a turn, the loudest line (the 4th of lines every half order); at a standstill (x0.7) it idles at about
+// 900 rpm, flat out (x2) it turns at 7 000. The 1st and 4th orders under it (the four's shake and its intake's honk),
+// the odd half orders faint; above, the lines fall away about 10 dB an octave, the firing's multiples standing out.
+// A breath of intake and exhaust rasp, swelling at each firing, livelier than the F1s' but not the diesel's knock.
+//
 //   node tools/make_engine_sound.js [name...]   (all of them by default)
 const fs = require('fs');
 const path = require('path');
@@ -76,6 +82,22 @@ const ENGINES = {
     CLATTER: 6,       // the knock: the breath at each firing, sharpened to this power (1: a gentle swell, as the F1s)
     CLATTER_FLOOR: 0.15,
     WHISTLE: [2600, 0.035],   // the turbos: Hz (5.2 kHz flat out), and its share of the sound
+  },
+  calibra: {
+    UNIT: 29,       // Hz between the lines (half orders): the firing at 116 Hz, about 81 Hz at idle, 232 Hz flat out
+    FIRE: 4,
+    NOISE: 0.7,
+    SEED: 1996,
+    SHAKE: 0.25,
+    KNEE: 0.72,
+    PROFILE: Array.from({ length: 90 }, (_, i) => {
+      const n = i + 1;
+      const base = [-24, -11, -21, 0, -19, -9, -20, -5, -18, -13, -21, -10][n - 1] ?? -10 - 10 * Math.log2(n / 12);
+      return base + (n > 12 && n % 4 === 0 ? 5 : 0) + (n > 12 && n % 2 === 1 ? -6 : 0);
+    }),
+    BREATH: [0.28, 0.42, 0.03],
+    CLATTER: 2.5,
+    CLATTER_FLOOR: 0.3,
   },
 };
 

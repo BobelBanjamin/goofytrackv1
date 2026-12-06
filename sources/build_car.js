@@ -450,22 +450,23 @@ const WINGS = [
 // GROUND, as wide as the rear tyres (0.893 out) need. The game's wheelbase is longer than the car's at that size,
 // so its overhangs are shortened, more and more towards the bumpers, to end about where the F1 does (the hitbox is
 // the same for every body: the collision shape and the rectangles of apex-collide.js do not change).
-const LAGUNA = (() => {
-  const buf = fs.readFileSync(path.join(__dirname, 'models', 'laguna.bin'));
-  if (buf.toString('ascii', 0, 4) !== 'LGN1') throw new Error('models/laguna.bin: not a Laguna model');
+function loadModel(file, unit = 1) {
+  const buf = fs.readFileSync(path.join(__dirname, 'models', file));
+  if (buf.toString('ascii', 0, 4) !== 'LGN1') throw new Error('models/' + file + ': not a model');
   const groups = {};
   let o = 8;
   for (let g = 0, n = buf.readUInt32LE(4); g < n; g++) {
     const name = buf.toString('ascii', o, o + 8).trim(), nv = buf.readUInt32LE(o + 8), ni = buf.readUInt32LE(o + 12);
     o += 16;
-    const pos = Array.from({ length: nv * 3 }, (_, i) => buf.readInt16LE(o + i * 2) / 20000);
+    const pos = Array.from({ length: nv * 3 }, (_, i) => buf.readInt16LE(o + i * 2) / 20000 * unit);
     o += nv * 6;
     const idx = Array.from({ length: ni }, (_, i) => buf.readUInt16LE(o + i * 2));
     o += ni * 2;
     groups[name] = { pos, idx };
   }
   return groups;
-})();
+}
+const LAGUNA = loadModel('laguna.bin');
 const LAGUNA_FIT = {
   frontAxle: 0.305, rearAxle: 1.19, length: 1.482,   // in the model: its axles and its rear bumper (z)
   wheelY: 0.105,                                     // its wheels' centre (radius) above the ground
@@ -475,10 +476,20 @@ const LAGUNA_FIT = {
   // (in the model) up, every height is cut by chop, eased in over ease
   belt: 0.19, ease: 0.08, chop: 0.2,
 };
+// The Calibra (Coyotte's car): the 3D model of the 1990 Opel Calibra (models/calibra.bin, made by
+// tools/make_calibra.js; in metres once loaded) fitted the same way
+const CALIBRA = loadModel('calibra.bin', 4);   // stored in units of 4 m
+const CALIBRA_FIT = {
+  frontAxle: 0.931, rearAxle: 3.551, length: 4.49,
+  wheelY: 0.305,
+  x: 1.09,                                           // its rear tyres (0.82 out) onto the game's (0.893)
+  nose: 2.20, tail: -2.32,
+  belt: 9, ease: 1, chop: 0,
+};
 // a model point onto the chassis: z through the wheelbase as it is, the overhangs shortened along a parabola
 // leaving the axle at the wheelbase's slope (so the arches keep their round)
-function fitLaguna([x, y, z]) {
-  const F = LAGUNA_FIT, k = (FRONT_AXLE_Z - REAR_AXLE_Z) / (F.rearAxle - F.frontAxle);
+function fitModel(F, [x, y, z]) {
+  const k = (FRONT_AXLE_Z - REAR_AXLE_Z) / (F.rearAxle - F.frontAxle);
   const over = (d, D, T) => k * d + (T - k * D) / (D * D) * d * d;
   let Z;
   if (z < F.frontAxle) Z = FRONT_AXLE_Z + over(F.frontAxle - z, F.frontAxle, F.nose - FRONT_AXLE_Z);
@@ -490,9 +501,9 @@ function fitLaguna([x, y, z]) {
   return [-x * F.x, GROUND + Y * TYRE_RADIUS / F.wheelY, Z];
 }
 // a group of the model added to a part, fitted
-function addFitted(part, { pos, idx }) {
+function addFitted(part, { pos, idx }, F = LAGUNA_FIT) {
   const base = part.count;
-  for (let i = 0; i < pos.length; i += 3) part.v(...fitLaguna([pos[i], pos[i + 1], pos[i + 2]]));
+  for (let i = 0; i < pos.length; i += 3) part.v(...fitModel(F, [pos[i], pos[i + 1], pos[i + 2]]));
   for (let i = 0; i < idx.length; i += 3) part.tri(base + idx[i], base + idx[i + 1], base + idx[i + 2]);
 }
 const norm3 = v => { const l = Math.hypot(...v); return v.map(c => c / l); };
@@ -520,6 +531,8 @@ function strokeGlyph(part, lines, place, h) {
 // The wings on the Laguna (WingNL): the same, the rear one lifted onto the boot lid and set back over its end; the
 // front one stays under the bumper, a splitter. Their brake light is the Laguna's tail lights.
 const LAGUNA_WING = { lift: 0.335, back: 0.12 };
+// on the Calibra (WingNC): onto its boot lid, the brake light its tail lights
+const CALIBRA_WING = { lift: 0.335, back: 0.12 };
 
 // ================================================================ Icon bodies (Body1..)
 // The garage's Body tab swaps the chassis for one of these (patch_bundle.js): Body1.. after the car's own Body,
@@ -667,7 +680,7 @@ const BODIES = [
     return p;
   },
   // 3 Laguna Coupé GT Monaco GP (Dash's car, a road coupé): the 3D model of the 2008 Renault Laguna Coupé
-  // (models/laguna.bin, made by tools/make_laguna.js), fitted onto the chassis below (fitLaguna). Its paint takes
+  // (models/laguna.bin, made by tools/make_laguna.js), fitted onto the chassis below (fitModel). Its paint takes
   // every pattern; its windows are the visor's glass, its trim black, metal or chrome; its tail lights come with the
   // wings (WingNL below), as the game lights the brake light of the wing only
   () => {
@@ -700,9 +713,19 @@ const BODIES = [
       for (const s of [1, -1]) box(p.caliper, s * (wx + 0.045), -0.40, wz - 0.16, 0.05, 0.15, 0.07);
     return p;
   },
+  // 4 Opel Calibra 2.0 16V 1996 (Coyotte's car, a road coupé): the 3D model of the 1990 Calibra (calibra.bin), fitted onto
+  // the chassis as the Laguna is (CALIBRA_FIT). Its paint takes every pattern (Ceramic Blue its own:
+  // build_patterns.js); its windows are the visor's glass, its slim headlights the Laguna's lamps; its tail lights
+  // come with the wings (WingNC below)
+  () => {
+    const p = { main: new Part(), black: new Part(), frame: new Part(), helmet: new Part(), visor: new Part(), chrome: new Part(), lamp: new Part() };
+    const into = { paint: p.main, black: p.black, under: p.frame, chrome: p.chrome, glass: p.visor, head: p.lamp };
+    for (const [name, g] of Object.entries(CALIBRA)) if (into[name]) addFitted(into[name], g, CALIBRA_FIT);
+    return p;
+  },
 ];
-// each body's helmet (Body1..), its material made below (the Laguna has no driver to be seen)
-const HELMETS = ['Helmet92', 'Helmet06', 'Helmet'];
+// each body's helmet (Body1..), its material made below (the Laguna and the Calibra have no driver to be seen)
+const HELMETS = ['Helmet92', 'Helmet06', 'Helmet', 'Helmet'];
 // the materials of a body's own parts beyond the five every body has
 const BODY_EXTRAS = { chrome: 'Chrome', lamp: 'Headlight', badge: 'BadgeFace', red: 'BadgeRed', caliper: 'Caliper' };
 
@@ -928,6 +951,28 @@ const RIMS = [
     torus(glow, 0.160, 0.078, 0.007);
     hub(rim, metal, 0.07, 0.150);
   },
+  // 21 Calibra (Coyotte's): five broad spokes widening out to the rim, dished in towards the hub, a polished
+  // stepped lip in chrome, five wheel nuts round a small cap with the Opel ring
+  ({ rim, metal, chrome }) => {
+    barrel(rim);
+    disc(metal);
+    for (let k = 0; k < 5; k++) {
+      const a = 2 * Math.PI * k / 5;
+      bar(rim, a, 0.068, 0.150, 0.070, 0.086, 0.126, 0.141, 0.022);
+      bar(rim, a, 0.150, 0.240, 0.086, 0.118, 0.141, 0.157, 0.022);
+    }
+    lathe(rim, [[0.10, 0.082], [0.128, 0.082], [0.134, 0.074], [0.134, 0.0]], 30);   // the hub's face
+    lathe(chrome, [[0.140, 0.256], [0.168, 0.256], [0.172, 0.250], [0.168, 0.240], [0.150, 0.236]], 48);   // the lip
+    for (let k = 0; k < 5; k++) {
+      const a = 2 * Math.PI * (k + 0.5) / 5;
+      const nut = [[0.134, 0.010], [0.146, 0.010]].map(([x, r]) => Array.from({ length: 6 }, (_, j) => [x, 0.054 * Math.cos(a) + r * Math.cos(Math.PI * j / 3), 0.054 * Math.sin(a) + r * Math.sin(Math.PI * j / 3)]));
+      loft(nut, metal);
+      cap(metal, nut[1], true);
+    }
+    lathe(rim, [[0.134, 0.030], [0.142, 0.030], [0.145, 0.024]], 24);
+    cap(rim, Array.from({ length: 24 }, (_, k) => [0.145, 0.024 * Math.cos(2 * Math.PI * k / 24), 0.024 * Math.sin(2 * Math.PI * k / 24)]), true);
+    torus(chrome, 0.146, 0.017, 0.003, 24);
+  },
 ];
 const EXHAUSTS = [
   // 8 MP4/7A 1992 (icon): two oval pipes either side of the gearbox, low over the diffuser
@@ -1107,6 +1152,16 @@ WINGS.forEach((build, i) => {
     for (let v = 0; v < part.pos.length; v += 3) if (part.pos[v + 2] < 0) { part.pos[v + 1] += LAGUNA_WING.lift; part.pos[v + 2] -= LAGUNA_WING.back; }
   addFitted(parts.light, LAGUNA.tail);
   addMesh('Wing' + i + 'L', [[parts.w, 'Wing'], [parts.f, 'Metal'], [parts.light, 'BrakeLight']].filter(([p]) => p.count > 0).map(([p, m]) => primitive(p, matIndex(m), { withUv: true })));
+});
+// and on the Calibra (WingNC): onto its boot lid (CALIBRA_WING), its tail lights for their brake light. The
+// Standard wing (Wing0C) is no wing at all, the car as it left the factory: the others put one on
+WINGS.forEach((build, i) => {
+  const parts = { w: new Part(), f: new Part(), light: new Part() };
+  if (i > 0) build(parts);
+  for (const part of Object.values(parts))
+    for (let v = 0; v < part.pos.length; v += 3) if (part.pos[v + 2] < 0) { part.pos[v + 1] += CALIBRA_WING.lift; part.pos[v + 2] -= CALIBRA_WING.back; }
+  addFitted(parts.light, CALIBRA.tail, CALIBRA_FIT);
+  addMesh('Wing' + i + 'C', [[parts.w, 'Wing'], [parts.f, 'Metal'], [parts.light, 'BrakeLight']].filter(([p]) => p.count > 0).map(([p, m]) => primitive(p, matIndex(m), { withUv: true })));
 });
 // the game's tyre, as Wheel0 has it (Draco compressed: its primitive is shared as it is)
 // the glowing parts of the 2.28 rims (neon) and exhausts (jet)

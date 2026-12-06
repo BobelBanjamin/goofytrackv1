@@ -127,7 +127,7 @@
   function lockPaint(panel, style) {
     const locked = gameModule(CAR_STYLE).A.isIcon?.(style.pattern) ?? false;
     const name = locked ? window.ApexRarity?.info(style.pattern)?.name : null;
-    // (an icon, or a pattern that keeps its colours as they do: the Laguna GT Monaco GP's white)
+    // (an icon, or a pattern that keeps its colours as they do: the Laguna GT Monaco GP's white, the Calibra's blue)
     const icon = window.ApexRarity?.info(style.pattern)?.rarity === 'icon';
     const text = icon ? tr(`Couleur d'origine de l'Icône « ${name} » : elle fait partie du design et ne se change pas.`,
       `The original colour of the Icon "${name}": it is part of the design and cannot be changed.`)
@@ -143,9 +143,9 @@
   }
 
   // ---------------------------------------------------------------- the helmet
-  // build_car.js's helmet materials (linear), by body: the car's own, the MP4/7A, the R26, the Laguna
-  const HELMET_LINEAR = [[0.85, 0.85, 0.85], [0.95, 0.62, 0.0], [0.03, 0.12, 0.48], [0.85, 0.85, 0.85]];
-  const NO_DRIVER = 3;   // the Laguna Coupé (patch_bundle.js, LAGUNA_BODY)
+  // build_car.js's helmet materials (linear), by body: the car's own, the MP4/7A, the R26, the Laguna, the Calibra
+  const HELMET_LINEAR = [[0.85, 0.85, 0.85], [0.95, 0.62, 0.0], [0.03, 0.12, 0.48], [0.85, 0.85, 0.85], [0.85, 0.85, 0.85]];
+  const NO_DRIVER = [3, 4];   // the road coupés, the Laguna and the Calibra (patch_bundle.js, ROAD_WINGS)
   const toSrgb = v => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
   const helmetDefault = body => { const c = HELMET_LINEAR[body] ?? HELMET_LINEAR[0]; return toSrgb(c[0]) << 16 | toSrgb(c[1]) << 8 | toSrgb(c[2]); };
   let helmetShowing = false;   // the picker is being set here: its change is not the player's
@@ -163,7 +163,7 @@
     panel.apxHelmetAuto?.classList.toggle('selected', panel.apxHelmetHex == null);
     const box = panel.apxHelmetBox;
     if (box == null) return;
-    const locked = (style.body ?? 0) === NO_DRIVER;
+    const locked = NO_DRIVER.includes(style.body ?? 0);
     box.classList.toggle('apx-locked', locked);
     let note = box.querySelector(':scope > .apx-lock-note');
     if (locked && note == null) { note = document.createElement('div'); note.className = 'apx-lock-note'; box.appendChild(note); }

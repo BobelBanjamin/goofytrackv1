@@ -43,6 +43,7 @@
  {"id":"pattern:41","rarity":"legendary","unlock":null,"reward":false},
  {"id":"pattern:42","rarity":"mythic","unlock":null,"reward":false},
  {"id":"pattern:43","rarity":"mythic","unlock":null,"reward":false},
+ {"id":"pattern:44","rarity":"mythic","unlock":null,"reward":false},
  {"id":"rims:0","rarity":"common","unlock":null,"reward":false},
  {"id":"rims:1","rarity":"common","unlock":null,"reward":false},
  {"id":"rims:2","rarity":"rare","unlock":null,"reward":false},
@@ -64,6 +65,7 @@
  {"id":"rims:18","rarity":"epic","unlock":null,"reward":false},
  {"id":"rims:19","rarity":"legendary","unlock":null,"reward":false},
  {"id":"rims:20","rarity":"mythic","unlock":null,"reward":false},
+ {"id":"rims:21","rarity":"mythic","unlock":null,"reward":false},
  {"id":"exhaust:0","rarity":"common","unlock":null,"reward":false},
  {"id":"exhaust:1","rarity":"common","unlock":null,"reward":false},
  {"id":"exhaust:2","rarity":"epic","unlock":null,"reward":false},
@@ -97,5 +99,6 @@
  {"id":"body:0","rarity":"common","unlock":null,"reward":false},
  {"id":"body:1","rarity":"icon","unlock":"mp4_7a","reward":false},
  {"id":"body:2","rarity":"icon","unlock":"r26","reward":false},
- {"id":"body:3","rarity":"mythic","unlock":null,"reward":false}
+ {"id":"body:3","rarity":"mythic","unlock":null,"reward":false},
+ {"id":"body:4","rarity":"mythic","unlock":null,"reward":false}
 ]

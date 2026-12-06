@@ -13,7 +13,8 @@
   const GEARS = [100, 140, 178, 214, 248, 282, 315];
   // a body's own gearbox (build_car.js), by the body: the Laguna GT's six speeds, long, its diesel V6 changing up
   // low in its revs, so each change drops them further
-  const BODY_GEARS = { 3: [62, 108, 158, 210, 262, 318] };
+  // and the Calibra's five, shorter, its 16-valve four winding up high before each change
+  const BODY_GEARS = { 3: [62, 108, 158, 210, 262, 318], 4: [78, 135, 192, 252, 318] };
   const REVERSE = 60;           // km/h at the shift point in reverse
   const IDLE = 0.3;             // the revs at idle, against the shift point's
   const LAUNCH = 0.55;          // the revs held by the clutch, pulling away

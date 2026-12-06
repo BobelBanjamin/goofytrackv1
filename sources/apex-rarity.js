@@ -78,6 +78,8 @@
     { fr: 'Nuit étoilée',      en: 'Starry night',      rarity: 'legendary' },
     { fr: 'Holographique',     en: 'Holographic',       rarity: 'mythic' },
     { fr: 'Lave',              en: 'Lava',              rarity: 'mythic' },
+    // the Calibra's (Body4): the Ceramic Blue of Coyotte's car, locked (patch_bundle.js, ICONS)
+    { fr: 'Calibra Ceramic Blue', en: 'Calibra Ceramic Blue', rarity: 'mythic' },
   ];
   // by the game's model index (Wheel0..11, PolyTrack's own; the first three were the free ones)
   const RIMS = [
@@ -105,6 +107,8 @@
     { fr: 'Enjoliveur lisse',  en: 'Smooth hubcap',     rarity: 'epic' },
     { fr: 'Fil à rayons',      en: 'Wire spoke',        rarity: 'legendary' },
     { fr: 'Néon',              en: 'Neon',              rarity: 'mythic' },
+    // the Calibra's (Wheel21), apart from its body too
+    { fr: 'Calibra',           en: 'Calibra',           rarity: 'mythic' },
   ];
   // by the game's model index (Exhaust0..7, PolyTrack's own; the first two were the free ones)
   const EXHAUSTS = [
@@ -152,6 +156,8 @@
     { fr: 'Renault R26 2006', en: 'Renault R26 2006', rarity: 'icon', unlock: 'r26' },
     // Dash's car, a road coupé (build_car.js: the 2008 model fitted onto the F1's wheels and hitbox)
     { fr: 'Laguna GT de Dash', en: 'Dash\'s Laguna GT', rarity: 'mythic' },
+    // Coyotte's car, a road coupé (build_car.js: the 3D model of the 1990 Calibra, fitted the same way)
+    { fr: 'Calibra de Coyotte', en: "Coyotte's Calibra", rarity: 'mythic' },
   ];
   const ITEMS = { pattern: PATTERNS, rims: RIMS, exhaust: EXHAUSTS, wing: WINGS, body: BODIES };
   const RANK = Object.keys(RARITIES);   // common first

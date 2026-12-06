@@ -64,6 +64,8 @@ const CRAFT = Object.fromEntries(Object.entries(FRAGMENTS).map(([r, n]) => [r, n
 const STARTER_STYLES = 6;
 const RESET = '2.27';                                   // everyone's items taken back once, from this version
 const KEEP = { 3: ['body:3'] };                         // ...but these: Dash (#0003) keeps their Laguna GT
+const WELCOME = { coins: 5000, since: '2.28' };          // everyone's balance set to this once, all on an equal footing:
+                                                        // the new accounts start with it, the others have it whatever they had
 const SCRAP = 3;                                        // copies of an item mixed into one card
 const SCRAP_ODDS = { rare: 20, veryRare: 26, epic: 27, legendary: 18, mythic: 9 };   // better than any crate's
 
@@ -99,6 +101,15 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
       e.reset = RESET;
       e.starter = true;
       if (before > e.inv.length) log(`economy: #${a.id} starts again from the commons (${before - e.inv.length} item(s) taken back)`);
+    }
+    // once (WELCOME): every balance set to the same, the coins gained announced as a gift from the team (the game
+    // announces gains only)
+    if (e.welcome !== WELCOME.since) {
+      const gain = WELCOME.coins - e.coins;
+      e.welcome = WELCOME.since;
+      e.coins = WELCOME.coins;
+      if (gain > 0) e.news.push({ coins: gain, reason: 'gift', time: Date.now() });
+      log(`economy: #${a.id} set to ${WELCOME.coins} GC (${gain >= 0 ? '+' : ''}${gain})`);
     }
     return e;
   }

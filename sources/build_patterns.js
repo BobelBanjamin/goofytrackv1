@@ -205,6 +205,9 @@ const patterns = {
   // Laguna GT Monaco GP: the real car's pearl white all over, locked like the icons' (patch_bundle.js, ICONS); its
   // Monaco GP badge is on the body, on the grille
   dash: '',
+  // ---- the Calibra's (build_car.js, Body4), mythic
+  // Calibra Ceramic Blue: the blue of Coyotte's car all over, locked as the Laguna's white
+  calibra: '',
 
   // ---- 2.28: the skins of the shop's gallery. Besides the two colours picked, these use the game's two inks: black
   // (INK, blue in the picture) and gold (GOLD, black in the picture)

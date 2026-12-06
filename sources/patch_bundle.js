@@ -39,30 +39,32 @@ const circuitParts = c => [...(OPEN_PITS[c.model] ? [['RoadOpen', OPEN_PITS[c.mo
 // saved with one keeps its number (apex-rarity.js names them in this order)
 const MOD_PATTERNS = ['monaco', 'bignumber', 'diagonal', 'wingtips', 'dotted', 'camo', 'lightning', 'flames', 'tiger', 'barcode', 'carbon',
   'spa', 'strasbourg', 'dijon', 'montbeliard', 'coaster', 'killer_loop', 'goofy', 'champion', 'mp4_7a', 'r26', 'dash',
-  'checkered', 'circuit', 'wave', 'stars', 'holo', 'lava'];
+  'checkered', 'circuit', 'wave', 'stars', 'holo', 'lava', 'calibra'];
 // The mod's wings (build_car.js draws Wing0.., apex-rarity.js names them in this order)
 const WING_COUNT = 15;
 // The mod's bodies (build_car.js: the car's own Body, then Body1..), and its rims and exhausts after the game's
 // 12 and 8 (Wheel12.., Exhaust8..)
-const BODY_COUNT = 4, MOD_RIMS = 9, MOD_EXHAUSTS = 7;
-// The Laguna Coupé (Body3) wears its wings as build_car.js fits them onto it (WingNL: the rear one up on its boot
-// lid, the brake light its tail lights)
-const LAGUNA_BODY = 3;
+const BODY_COUNT = 5, MOD_RIMS = 10, MOD_EXHAUSTS = 7;
+// The road coupés wear their wings as build_car.js fits them onto them (the rear one up on the boot lid, the brake
+// light their tail lights): by body, the letter after WingN, the Laguna's (Body3) WingNL, the Calibra's (Body4) WingNC
+const ROAD_WINGS = { 3: 'L', 4: 'C' };
+const WING_SET = body => '(' + JSON.stringify(ROAD_WINGS) + '[' + body + ']??"")';
 // The rims whose tyres are lettered: on the side the game mirrors, turned round instead (build_car.js)
 const TURNED_RIMS = [12, 13, 18];
 // The icons' patterns (apex-rarity.js): real cars' liveries, which keep their own colours. The car style gives
 // them in place of the primary and secondary colours (those picked stay for the other patterns), and their wings
 // take the pattern. [primary, secondary] by pattern, then the colours of its two inks when they are not black and
 // gold (build_patterns.js: blue and black there).
-// (dash, the Laguna GT Monaco GP's, is not an icon but keeps its colours as they do: the pearl white of the real car)
-const ICONS = { mp4_7a: [0xf3f3ef, 0xf2361e], r26: [0x1677cc, 0xf7c600, 0x0e1c48, 0xf2f4f7], dash: [0xefefea, 0xefefea] };
+// (dash, the Laguna GT Monaco GP's, is not an icon but keeps its colours as they do: the pearl white of the real car;
+// calibra, the Calibra's, the Ceramic Blue of Coyotte's)
+const ICONS = { mp4_7a: [0xf3f3ef, 0xf2361e], r26: [0x1677cc, 0xf7c600, 0x0e1c48, 0xf2f4f7], dash: [0xefefea, 0xefefea], calibra: [0x14093b, 0x14093b] };
 const ICON_COLOURS = JSON.stringify(Object.fromEntries(Object.entries(ICONS).map(([name, colours]) => [16 + MOD_PATTERNS.indexOf(name), colours.slice(0, 2)])));
 // The inks as the shader takes them (linear, as three.js turns the picked colours): by pattern, and the default
 const linear = hex => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(c => c / 255).map(c => +(c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).toFixed(4));
 const ICON_INKS = JSON.stringify(Object.fromEntries(Object.entries(ICONS).filter(([, colours]) => colours.length > 2).map(([name, colours]) => [16 + MOD_PATTERNS.indexOf(name), colours.slice(2).map(linear)])));
 const INKS = JSON.stringify([[0.012, 0.012, 0.012], [0.85, 0.55, 0.02]]);
 // The engine's sound by body (build_car.js), in audio/ (tools/make_engine_sound.js); the others have the game's
-const ENGINE_SOUNDS = { 1: 'engine_mp4_7a', 2: 'engine_r26', 3: 'engine_laguna' };
+const ENGINE_SOUNDS = { 1: 'engine_mp4_7a', 2: 'engine_r26', 3: 'engine_laguna', 4: 'engine_calibra' };
 // The lettering of the tyres (build_car.js, TireText), from the rims' colour: on dark rims gold, or white on the
 // R26's (Wheel13); black on light ones
 const LETTERING = (hex, rims) => '(((' + hex + '>>16&255)*.299+(' + hex + '>>8&255)*.587+(255&' + hex + ')*.114)<150?13==' + rims + '?15263976:15776808:1118481)';
@@ -80,7 +82,7 @@ const RIVIERA_GROUND = 6318394;    // 0x60693a: the Riviera plain (apex-scenery.
 
 // Fingerprint of this build: the GoofyTrack server only puts players with the same build in a room,
 // so a modified game never meets an older one (their race messages or physics would not match).
-const BUILD_SOURCES = ['patch_bundle.js', 'apex-room.js', 'apex-show.js', 'apex-collide.js', 'apex-sand.js', 'apex-endurance.js', 'apex-theme.css', 'build_car.js', 'build_patterns.js', 'meshlib.js', path.join('tracks', 'monaco', 'monaco.json'), path.join('tracks', 'monaco', 'checksums.json'), ...Object.keys(require('./tools/circuits')).flatMap(key => [path.join('tracks', key, key + '.json'), path.join('tracks', key, 'checksums.json')]),   // the checksums stand for the road meshes
+const BUILD_SOURCES = ['patch_bundle.js', 'apex-room.js', 'apex-show.js', 'apex-collide.js', 'apex-sand.js', 'apex-endurance.js', 'apex-theme.css', 'build_car.js', path.join('models', 'calibra.bin'), 'build_patterns.js', 'meshlib.js', path.join('tracks', 'monaco', 'monaco.json'), path.join('tracks', 'monaco', 'checksums.json'), ...Object.keys(require('./tools/circuits')).flatMap(key => [path.join('tracks', key, key + '.json'), path.join('tracks', key, 'checksums.json')]),   // the checksums stand for the road meshes
   ...MOD_TRACKS.map(t => path.join('tracks', t.file))];
 // Hashed as text with LF line endings and no BOM: git on Windows may check the same files out with
 // CRLF (and a ZIP download has LF), which must not make two copies of the same code look different.
@@ -1114,8 +1116,8 @@ const patches = [
   {
     name: 'car: loads the wings',
     find: 'B.models={chassis:r(i("Body",!0)),suspension:r(i("Suspension",!0)),rims:a,exhausts:s,',
-    replace: 'const W=new Map,WL=new Map;for(let e=0;e<w.A.wings.length;e++)W.set(e,r(i(w.A.wings[e].model,!0))),WL.set(e,r(i(w.A.wings[e].model+"L",!0)));const Bd=new Map;for(let e=0;e<w.A.bodies.length;e++)Bd.set(e,r(i(w.A.bodies[e].model,!0)));'
-      + 'B.models={chassis:r(i("Body",!0)),suspension:r(i("Suspension",!0)),rims:a,exhausts:s,wings:W,wingsL:WL,bodies:Bd,',
+    replace: 'const W=new Map,WS={};for(const e of ' + JSON.stringify(Object.values(ROAD_WINGS)) + ')WS[e]=new Map;for(let e=0;e<w.A.wings.length;e++){W.set(e,r(i(w.A.wings[e].model,!0)));for(const t in WS)WS[t].set(e,r(i(w.A.wings[e].model+t,!0)))}const Bd=new Map;for(let e=0;e<w.A.bodies.length;e++)Bd.set(e,r(i(w.A.bodies[e].model,!0)));'
+      + 'B.models={chassis:r(i("Body",!0)),suspension:r(i("Suspension",!0)),rims:a,exhausts:s,wings:W,roadWings:WS,bodies:Bd,',
   },
   {
     // on the chassis like the exhaust, after it: the wing's brake light is the one the game lights. The body is
@@ -1124,14 +1126,14 @@ const patches = [
     find: '(0,l.gn)(this,ye,"f").add((0,l.gn)(this,we,"f"));for(const e of(0,l.gn)(this,xe,"f"))(0,l.gn)(this,me,"f").add(e);',
     replace: '(0,l.gn)(this,ye,"f").add((0,l.gn)(this,we,"f")),this.apxWingMix={value:1},'
       + 'this.apxInk=[{value:new c.Pq0},{value:new c.Pq0}],this.apxSetInks=e=>{const t=' + ICON_INKS + '[e]??' + INKS + ';this.apxInk[0].value.set(...t[0]),this.apxInk[1].value.set(...t[1])},this.apxSetInks((0,l.gn)(this,Me,"f").pattern),'
-      + 'this.apxWingOf=e=>(' + LAGUNA_BODY + '==e.body?B.models.wingsL:B.models.wings).get(e.wing).clone(),this.apxWing=this.apxWingOf((0,l.gn)(this,Me,"f")),(0,l.gn)(this,D,"m",We).call(this,this.apxWing),(0,l.gn)(this,ye,"f").add(this.apxWing),'
+      + 'this.apxWingOf=e=>(B.models.roadWings[' + WING_SET('e.body') + ']??B.models.wings).get(e.wing).clone(),this.apxWing=this.apxWingOf((0,l.gn)(this,Me,"f")),(0,l.gn)(this,D,"m",We).call(this,this.apxWing),(0,l.gn)(this,ye,"f").add(this.apxWing),'
       + 'this.apxSetBody=e=>{const t=B.models.bodies.get(e).clone();(0,l.gn)(this,D,"m",We).call(this,t);const n=(0,l.gn)(this,ye,"f");(0,l.gn)(this,ge,"f").removeMaterial(n.material),n.geometry=t.geometry,n.material=t.material},'
       + '0!=(0,l.gn)(this,Me,"f").body&&this.apxSetBody((0,l.gn)(this,Me,"f").body);for(const e of(0,l.gn)(this,xe,"f"))(0,l.gn)(this,me,"f").add(e);',
   },
   {
     name: 'car: changes its wing and paints it',
     find: '(0,l.gn)(this,Ee,"f").value=(new c.Pq0).setFromColor(e.secondaryColor),(0,l.gn)(this,me,"f").traverse((t=>{if(t instanceof c.eaF){let n;n=Array.isArray(t.material)?t.material:[t.material];for(const t of n)"Main"==t.name?t.color.set(e.primaryColor):',
-    replace: '(e.wing!=(0,l.gn)(this,Me,"f").wing||(' + LAGUNA_BODY + '==e.body)!=(' + LAGUNA_BODY + '==(0,l.gn)(this,Me,"f").body))&&((0,l.gn)(this,ye,"f").remove(this.apxWing),(0,l.gn)(this,ge,"f").removeMaterial(this.apxWing.material),this.apxWing=this.apxWingOf(e),(0,l.gn)(this,D,"m",We).call(this,this.apxWing),(0,l.gn)(this,ye,"f").add(this.apxWing)),'
+    replace: '(e.wing!=(0,l.gn)(this,Me,"f").wing||' + WING_SET('e.body') + '!=' + WING_SET('(0,l.gn)(this,Me,"f").body') + ')&&((0,l.gn)(this,ye,"f").remove(this.apxWing),(0,l.gn)(this,ge,"f").removeMaterial(this.apxWing.material),this.apxWing=this.apxWingOf(e),(0,l.gn)(this,D,"m",We).call(this,this.apxWing),(0,l.gn)(this,ye,"f").add(this.apxWing)),'
       + 'e.body!=(0,l.gn)(this,Me,"f").body&&(this.apxSetBody(e.body),null!=(0,l.gn)(this,O,"f")&&((0,l.gn)(this,O,"f").source.stop(),(0,l.GG)(this,O,null,"f"))),this.apxWingMix.value=null==e.wingHex||e.constructor.isIcon(e.pattern)?1:0,this.apxSetInks(e.pattern),'
       + '(0,l.gn)(this,Ee,"f").value=(new c.Pq0).setFromColor(e.secondaryColor),(0,l.gn)(this,me,"f").traverse((t=>{if(t instanceof c.eaF){let n;n=Array.isArray(t.material)?t.material:[t.material];for(const t of n)"Main"==t.name?t.color.set(e.primaryColor):"Wing"==t.name?t.color.set(e.wingColor):"Helmet"==t.name.slice(0,6)?(null==t.userData.apxHelmet&&(t.userData.apxHelmet=t.color.getHex()),t.color.set(e.helmetHex??t.userData.apxHelmet)):',
   },
