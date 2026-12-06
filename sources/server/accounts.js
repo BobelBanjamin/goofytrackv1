@@ -35,6 +35,7 @@
 //   GET  /account/economy                            -> the balance, the items owned, the crates' rules
 //   POST /account/chest     { type }                 -> { items, ...balance }   a crate opened ('paddock', 'gp', 'weekly')
 //   POST /account/craft     { item }                 -> { item, ...balance }    an item made with fragments (off)
+//   POST /account/bundle    { bundle }               -> { items, ...balance }   a pack of the shop bought ('calibra')
 //   POST /account/scrap     { item }                 -> { items, ...balance }   3 copies of an item mixed into a card
 //   POST /account/race      { uid, kind, special, grid, seconds, standings }   a race between players finished (apex-room.js)
 //   POST /account/finish    { trackId }              -> { gained, ...balance }  a track finished alone (apex-hud.js)
@@ -796,7 +797,7 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       if (route === 'GET /account/rankings') return getRankings(req, url.searchParams);
       const routes = ['GET /account/save', 'PUT /account/save', 'POST /account/logout', 'POST /account/presence', 'GET /account/friends', 'POST /account/friends',
         'POST /account/password', 'POST /account/recovery', 'POST /account/unlock',
-        'GET /account/economy', 'POST /account/chest', 'POST /account/craft', 'POST /account/scrap', 'POST /account/race', 'POST /account/finish', 'POST /account/starter', 'POST /account/coins'];
+        'GET /account/economy', 'POST /account/chest', 'POST /account/bundle', 'POST /account/craft', 'POST /account/scrap', 'POST /account/race', 'POST /account/finish', 'POST /account/starter', 'POST /account/coins'];
       if (!routes.includes(route)) return [404, { error: 'not found' }];
       const s = sessionOf(req);
       if (s == null) return [401, { error: 'not logged in' }];
@@ -813,7 +814,7 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       if (route === 'POST /account/unlock') return giveUnlock(s, body);
       if (route === 'POST /account/coins') return giveCoins(s, body);
       // the coins: the account is saved when they change
-      const coins = { 'POST /account/chest': economy.chest, 'POST /account/craft': economy.craft, 'POST /account/scrap': economy.scrap, 'POST /account/finish': economy.finish, 'POST /account/starter': economy.starter }[route];
+      const coins = { 'POST /account/chest': economy.chest, 'POST /account/bundle': economy.bundle, 'POST /account/craft': economy.craft, 'POST /account/scrap': economy.scrap, 'POST /account/finish': economy.finish, 'POST /account/starter': economy.starter }[route];
       if (coins) { const out = coins(s.account, body); if (out[0] === 200) changed(s.key); return out; }
       if (route === 'POST /account/race') return economy.race(s.account, body, accountById, changed);
       return putSave(s, body);

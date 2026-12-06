@@ -325,10 +325,11 @@
     ['legendary', () => tr('Coffre légendaire', 'Legendary crate'), () => tr('3 cartes, dont une épique ou mieux · plus de légendaires et de mythiques', '3 cards, one epic or better · more legendaries and mythics'), '👑'],
     ['weekly', () => tr('Coffre de la semaine', 'Crate of the week'), () => tr('3 cartes, dont une rare ou mieux · gagné en bouclant la Piste de la semaine', '3 cards, one rare or better · won by finishing the Track of the Week'), '🎁'],
     ['scrap', () => tr('Recyclage', 'Recycling'), () => '', '♻️'],
+    ['bundle', () => tr('Pack Calibra de Coyotte', 'Coyotte\'s Calibra pack'), () => '', '🏎️'],
     ['secret', () => tr('Coffre secret', 'Secret crate'), () => tr('3 cartes, dont une légendaire ou mieux · gagné en jouant un tournoi spécial', '3 cards, one legendary or better · won by playing a special tournament'), '❔'],
   ];
   // the crates' colours (crateArt)
-  const CRATE_COLOURS = { scrap: '#3fe08a', daily: '#b97a45', epic: '#a65cff', legendary: '#f7c21a', weekly: '#22e6c8', secret: '#dfe6f0' };
+  const CRATE_COLOURS = { bundle: '#ff3d3d', scrap: '#3fe08a', daily: '#b97a45', epic: '#a65cff', legendary: '#f7c21a', weekly: '#22e6c8', secret: '#dfe6f0' };
   // can this crate be opened now
   const openable = (type, e, rule) => (type === 'daily' ? !!e.daily : type === 'weekly' ? e.free > 0 : type === 'secret' ? e.secret > 0 : e.coins >= rule.price);
   const freeCount = (type, e) => (type === 'weekly' ? e.free : type === 'secret' ? e.secret : 0);
@@ -357,8 +358,94 @@
     }
     return art;
   }
+  // ---------------------------------------------------------------- À la une (2.28): a pack of the shop, featured
+  // above the crates, as the home screen shows the Track of the Week: the car, its rims and its pattern, each as it
+  // looks, and the pack's price (server/economy.js, BUNDLES: only the items not owned yet are added)
+  const FEATURED = {
+    key: 'calibra',
+    name: () => tr('Pack Calibra de Coyotte', 'Coyotte\'s Calibra pack'),
+    what: () => tr('L\'Opel Calibra 2.0 16V de 1996 de Coyotte, ses jantes et son bleu Ceramic Blue : les trois pièces mythiques d\'un coup.',
+      'Coyotte\'s 1996 Opel Calibra 2.0 16V, its rims and its Ceramic Blue: the three mythic parts at once.'),
+    // each item as it shows best: the Calibra in its blue on its rims, the rims close up on it, the blue on the F1
+    shots: {
+      'body:4': { body: 4, pattern: 44, rims: 21, view: { position: [-1000, 550, 800], look: [0, 0.15, 0], zoom: 0.42 } },
+      'rims:21': { body: 4, pattern: 44, rims: 21, view: { position: [-1000, 150, 250], look: [0, 0.10, 1.16], zoom: 2.6 } },
+      'pattern:44': { body: 0, pattern: 44, rims: 0, view: VIEWS.body },
+    },
+  };
+  function shotStyle({ body, pattern, rims }) {
+    const b = new Uint8Array(21);
+    b.set(fromBase64(DEFAULT_STYLE));
+    b[BYTE.pattern] = pattern; b[BYTE.rims] = rims; b[BYTE.body] = body;
+    return toBase64(b);
+  }
+  async function drawShot(pic, shot, tries = 0) {
+    const url = await window.ApexAccount?.carImage?.(shotStyle(shot), shot.view);
+    if (url == null) { if (tries < 4 && pic.isConnected) setTimeout(() => drawShot(pic, shot, tries + 1), 1500); return; }
+    pic.textContent = '';
+    el(pic, 'img').src = url;
+    pic.classList.add('drawn');
+  }
+  let confirming = 0;                  // until when the pack's button asks for a second click (5000 GC is a lot)
+  function renderFeatured(body, e) {
+    const rule = e.rules?.bundles?.[FEATURED.key];
+    if (rule == null) return false;
+    el(body, 'div', 'section', tr('À la une', 'Featured'));
+    const card = el(body, 'div', 'featured');
+    card.style.setProperty('--rarity', rarityOf('mythic').color);
+    const shots = el(card, 'div', 'shots');
+    const owned = rule.items.filter(id => e.inv.includes(id));
+    rule.items.forEach((id, n) => {
+      const it = itemOf(id), shot = FEATURED.shots[id], have = owned.includes(id);
+      const tile = el(shots, 'div', 'shot' + (n === 0 ? ' main' : '') + (have ? ' owned' : ''));
+      const pic = el(tile, 'div', 'pic');
+      el(pic, 'span', 'sign', KIND_ICONS[it?.kind] || '✨');
+      if (shot) drawShot(pic, shot);
+      const label = el(tile, 'div', 'label');
+      el(label, 'span', 'kind', (KINDS[it?.kind]?.() || '') + (have ? ' · ' + tr('déjà à vous', 'already yours') : ''));
+      el(label, 'span', 'name', it?.name || id);
+    });
+    const info = el(card, 'div', 'info');
+    el(info, 'div', 'kicker', tr('Pack mythique · 3 pièces', 'Mythic pack · 3 parts'));
+    el(info, 'div', 'title', FEATURED.name());
+    el(info, 'div', 'what', FEATURED.what());
+    const all = owned.length === rule.items.length;
+    if (owned.length && !all) el(info, 'div', 'have', tr(`Vous avez déjà ${owned.length} des pièces : le pack vous donne celles qui manquent.`,
+      `You already own ${owned.length} of the parts: the pack gives you the ones missing.`));
+    const asking = !all && confirming > Date.now();
+    const buy = el(info, 'button', 'buy' + (asking ? ' asking' : ''),
+      all ? tr('Déjà à vous', 'Already yours') : asking ? tr(`Confirmer · ${number(rule.price)} GC`, `Confirm · ${number(rule.price)} GC`) : `${number(rule.price)} GC`);
+    buy.disabled = all || e.coins < rule.price;
+    if (!all && e.coins < rule.price) el(info, 'div', 'short', tr(`Il vous manque ${number(rule.price - e.coins)} GC`, `${number(rule.price - e.coins)} GC short`));
+    buy.addEventListener('click', () => {
+      if (confirming <= Date.now()) {
+        confirming = Date.now() + 5000;
+        render();
+        setTimeout(() => { if (confirming && confirming <= Date.now()) { confirming = 0; render(); } }, 5100);
+        return;
+      }
+      confirming = 0;
+      buyBundle(FEATURED.key);
+    });
+    return true;
+  }
+  async function buyBundle(key) {
+    if (opening) return;
+    opening = true;
+    let out;
+    try { out = await window.ApexAccount.economyCall('POST', '/account/bundle', { bundle: key }); } catch (err) {
+      opening = false;
+      window.ApexAlert?.({ kind: 'coins', title: tr('Pack non acheté', 'Pack not bought'), text: err.message });
+      render();
+      return;
+    }
+    updateButton();
+    showScene('bundle', out);           // opened as a crate is: its cards turned over one by one
+  }
+
   let picked = null;                   // the crate whose odds are shown (a click on it)
   function renderCrates(body, e) {
+    if (renderFeatured(body, e)) el(body, 'div', 'section', tr('Coffres', 'Crates'));
     const row = el(body, 'div', 'crates');
     const shown = CRATES.filter(([type]) => e.rules?.chests?.[type] != null && (type !== 'secret' || e.secret > 0));
     row.style.setProperty('--n', shown.length);
@@ -920,6 +1007,41 @@
 #ui .apex-shop button.buy { min-width: 150px; }
 #ui .apex-shop button.buy:hover:not(:disabled), #ui .apex-shop button.make:hover:not(:disabled) { background-color: #ff3a42; }
 #ui .apex-shop button.buy:disabled, #ui .apex-shop button.make:disabled { cursor: default; opacity: 0.4; box-shadow: none; }
+/* À la une (2.28): a pack featured above the crates, as the home screen's Track of the Week */
+#ui .apex-shop .section {
+  margin: 4px 2px 12px; padding-bottom: 8px; font-size: 14px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--apx-fg-muted, rgba(243, 245, 248, 0.62)); border-bottom: 1px solid var(--apx-line, rgba(255, 255, 255, 0.09));
+}
+#ui .apex-shop .featured + .section { margin-top: 26px; }
+#ui .apex-shop .featured {
+  display: flex; align-items: stretch; gap: 26px; padding: 18px 26px 18px 18px; border-radius: 22px;
+  background: radial-gradient(ellipse 60% 90% at 0% 50%, color-mix(in srgb, var(--rarity) 20%, transparent), transparent 70%),
+    linear-gradient(100deg, rgba(20, 9, 59, 0.85), rgba(12, 14, 19, 0.88) 60%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rarity) 55%, transparent), 0 0 34px color-mix(in srgb, var(--rarity) 18%, transparent), 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+#ui .apex-shop .featured .shots { display: grid; grid-template-columns: 1.7fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; flex: 0 0 56%; }
+#ui .apex-shop .featured .shot {
+  position: relative; overflow: hidden; border-radius: 14px; background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+#ui .apex-shop .featured .shot.main { grid-row: span 2; }
+#ui .apex-shop .featured .shot .pic { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 118px; font-size: 34px; }
+#ui .apex-shop .featured .shot .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#ui .apex-shop .featured .shot:not(.main) .pic { height: 140px; }
+#ui .apex-shop .featured .shot:not(.main) .pic img { object-fit: cover; }
+#ui .apex-shop .featured .shot .label {
+  position: absolute; left: 10px; bottom: 8px; display: flex; flex-direction: column; padding: 4px 9px; border-radius: 8px; background: rgba(10, 12, 18, 0.72);
+}
+#ui .apex-shop .featured .shot .kind { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rarity); }
+#ui .apex-shop .featured .shot .name { font-size: 14px; font-weight: 800; }
+#ui .apex-shop .featured .shot.owned .pic { opacity: 0.55; }
+#ui .apex-shop .featured .info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; flex: 1; }
+#ui .apex-shop .featured .kicker { font-size: 13px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--rarity); }
+#ui .apex-shop .featured .title { font-size: 34px; font-weight: 900; line-height: 1.05; }
+#ui .apex-shop .featured .what { font-size: 15px; line-height: 1.45; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.62)); }
+#ui .apex-shop .featured .have, #ui .apex-shop .featured .short { font-size: 14px; font-weight: 700; color: #f7c21a; }
+#ui .apex-shop .featured button.buy { margin-top: 6px; min-width: 190px; font-size: 18px; padding: 13px 26px; }
+#ui .apex-shop .featured button.buy.asking { color: #1a1300; background: linear-gradient(180deg, #ffe27a, #f7c21a); box-shadow: 0 8px 22px rgba(247, 194, 26, 0.35); }
 /* the crates, each on its stand */
 #ui .apex-shop .crates { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 16px; }
 #ui .apex-shop .crate.daily { --c: #c88a52; }

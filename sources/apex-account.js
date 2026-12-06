@@ -704,6 +704,7 @@
     let out;
     try { out = await call(method, path, body, acc.session); } catch (e) {
       if (e.status === 402) throw new HttpError(402, tr('Pas assez de GC.', 'Not enough GC.'));
+      if (e.status === 409 && path === '/account/bundle') throw new HttpError(409, tr('Vous avez déjà toutes les pièces de ce pack.', 'You already own every part of this pack.'));
       if (e.status === 409 && path === '/account/chest') throw new HttpError(409, tr('Coffre du jour déjà ouvert : revenez demain.', 'Crate of the day already opened: come back tomorrow.'));
       throw e;
     }

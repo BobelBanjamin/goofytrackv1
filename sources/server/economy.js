@@ -56,6 +56,11 @@ const CHESTS = {
   secret: { price: 0, items: 3, floor: 'legendary',                         // free, one per special tournament played (a creator's)
     odds: { rare: 30, veryRare: 24, epic: 20, legendary: 17, mythic: 9 } },
 };
+// the packs of the shop's "À la une" (2.28): several items at once, for a price; only the items not owned yet are added
+// (bought once: it cannot be bought again when all are owned)
+const BUNDLES = {
+  calibra: { price: 5000, items: ['body:4', 'rims:21', 'pattern:44'] },   // Coyotte's Calibra, its rims and its Ceramic Blue
+};
 const RANK = ['common', 'rare', 'veryRare', 'epic', 'legendary', 'mythic', 'icon'];
 const PITY_EPIC = 10, PITY_LEGENDARY = 40;              // an epic or better at the 10th item at the latest, a legendary at the 40th
 const FRAGMENTS_ON = false;                             // the fragments and the making: maybe later
@@ -129,7 +134,7 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
     return { coins: e.coins, frags: FRAGMENTS_ON ? e.frags : 0, free: e.free, secret: e.secret, dups: e.dups, daily: e.daily !== day(), inv: e.inv, streak: e.login.streak, starter: !!e.starter,
       today: { races: e.today.races, client: e.today.client, records: e.today.records },
       pity: { epic: PITY_EPIC - e.pity.e, legendary: PITY_LEGENDARY - e.pity.l },
-      rules: { chests: CHESTS, odds: ODDS, scrap: SCRAP, scrapOdds: SCRAP_ODDS, making: FRAGMENTS_ON, fragments: FRAGMENTS, craft: CRAFT, clientCap: CLIENT_CAP, racesFull: RACES_FULL, racesHalf: RACES_HALF, recordsCap: RECORDS_CAP } };
+      rules: { chests: CHESTS, bundles: BUNDLES, odds: ODDS, scrap: SCRAP, scrapOdds: SCRAP_ODDS, making: FRAGMENTS_ON, fragments: FRAGMENTS, craft: CRAFT, clientCap: CLIENT_CAP, racesFull: RACES_FULL, racesHalf: RACES_HALF, recordsCap: RECORDS_CAP } };
   }
   // the gains since the game last asked, to announce (and forgotten)
   function news(a) {
@@ -312,6 +317,18 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
     log(`economy: #${a.id} opened a ${type} crate: ${got.map(g => g.id + (g.duplicate ? '(x2)' : '')).join(', ')}`);
     return [200, { items: got, ...state(a) }];
   }
+  // a pack bought (BUNDLES): its items not owned yet, given at once, shown as cards
+  function bundle(a, body) {
+    const key = String(body.bundle || ''), b = BUNDLES[key], e = ecoOf(a);
+    if (b == null) return [400, { error: 'no such pack' }];
+    const missing = b.items.filter(id => items.has(id) && !owns(a, id));
+    if (!missing.length) return [409, { error: 'owned', ...state(a) }];
+    if (e.coins < b.price) return [402, { error: 'not enough', ...state(a) }];
+    e.coins -= b.price;
+    e.inv.push(...missing);
+    log(`economy: #${a.id} bought the ${key} pack: ${missing.join(', ')}`);
+    return [200, { items: missing.map(id => ({ id, rarity: items.get(id).rarity, duplicate: false })), ...state(a) }];
+  }
   // SCRAP copies of an item mixed into one card: better odds than a crate's, at least the rarity of the item
   function scrap(a, body) {
     const e = ecoOf(a), id = String(body.item || ''), item = items.get(id);
@@ -371,7 +388,7 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
     else e.coins = Math.max(0, e.coins + coins);
   }
 
-  return { ecoOf, state, news, login, badges, finish, record, tournament, race, chest, scrap, craft, starter, isItem, give, gift, items: () => catalogue.length };
+  return { ecoOf, state, news, login, badges, finish, record, tournament, race, chest, bundle, scrap, craft, starter, isItem, give, gift, items: () => catalogue.length };
 }
 
 module.exports = { createEconomy };
