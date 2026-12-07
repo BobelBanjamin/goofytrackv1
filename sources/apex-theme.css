@@ -3112,3 +3112,46 @@ html body #ui .multiplayer-ui > .join > .main-box > .experimental-warning { heig
 html body #ui .multiplayer-ui > .join > .main-box > .experimental-warning::before { position: static; display: block; }
 html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2)::after { position: absolute; inset: 0; display: flex !important; align-items: center; justify-content: center; }
 html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2)::after { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; width: auto !important; height: auto !important; transform: none !important; margin: 0 !important; background: none !important; }
+
+/* ---------- 07 · settings: a top bar (back, title, reset, apply), the categories on the left (apex-screens.js), the
+   settings in a big panel ---------- */
+html body #ui .settings-menu-ui {
+	position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; transform: none; border-radius: 0;
+	background: linear-gradient(rgba(8, 10, 14, 0.9), rgba(8, 10, 14, 0.96)); box-shadow: none;
+}
+html body #ui .settings-menu-ui::before { display: none; }
+html body #ui .settings-menu-ui > h2 {
+	position: absolute; left: 0; right: 0; top: 0; height: 96px; width: auto; margin: 0; padding: 0 0 0 128px; box-sizing: border-box;
+	display: flex; align-items: center; font-size: 44px; letter-spacing: 0.04em; color: var(--apx-fg); text-transform: uppercase;
+	background: rgba(8, 10, 14, 0.96); border-bottom: 1px solid var(--apx-line); box-shadow: none;
+}
+html body #ui .settings-menu-ui > h2::after { content: ""; position: absolute; left: 112px; top: 30px; width: 5px; height: 36px; background: var(--apx-accent); }
+html body #ui .settings-menu-ui > .container {
+	position: absolute; left: 400px; right: 48px; top: 128px; bottom: 48px; width: auto; max-width: 1100px; height: auto; max-height: none; margin: 0; padding: 8px 28px 28px;
+	box-sizing: border-box; overflow-y: auto; border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line);
+}
+html body #ui .settings-menu-ui > .container > h2 {
+	margin: 22px 0 6px; padding: 0 0 12px 14px; font-family: var(--apx-font-cond); font-size: 22px; letter-spacing: 0.12em; color: var(--apx-fg);
+	box-shadow: inset 4px 0 0 var(--apx-accent); border-bottom: 1px solid var(--apx-line); line-height: 1;
+}
+/* the buttons in the bar: back as the square arrow on the left, reset and apply on the right */
+html body #ui .settings-menu-ui > .button-wrapper { position: static; height: 0; width: auto; margin: 0; padding: 0; border: 0; background: none; }
+html body #ui .settings-menu-ui > .button-wrapper > .cancel {
+	position: absolute; left: 48px; top: 24px; width: 48px; height: 48px; min-width: 0; margin: 0; padding: 0; font-size: 0; justify-content: center; z-index: 2;
+}
+html body #ui .settings-menu-ui > .button-wrapper > .cancel > img { margin: 0; }
+html body #ui .settings-menu-ui > .button-wrapper > .reset { position: absolute; right: 230px; top: 24px; height: 48px; margin: 0; z-index: 2; }
+html body #ui .settings-menu-ui > .button-wrapper > .apply {
+	position: absolute; right: 48px; top: 24px; height: 48px; min-width: 160px; margin: 0; justify-content: center; z-index: 2; text-transform: uppercase; letter-spacing: 0.08em;
+}
+html body #ui .settings-menu-ui > .apex-settings-nav {
+	position: absolute; left: 48px; top: 128px; width: 320px; bottom: 48px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+}
+html body #ui .settings-menu-ui > .apex-settings-nav > .apex-settings-tab {
+	all: unset; box-sizing: border-box; height: 60px; flex: none; padding: 0 20px; display: flex; align-items: center; cursor: pointer;
+	font-family: var(--apx-font); font-size: 19px; font-weight: 600; color: rgba(243, 245, 248, 0.62); border-radius: var(--apx-r-sm);
+}
+html body #ui .settings-menu-ui > .apex-settings-nav > .apex-settings-tab:hover { color: var(--apx-fg); background: rgba(255, 255, 255, 0.04); }
+html body #ui .settings-menu-ui > .apex-settings-nav > .apex-settings-tab.selected {
+	color: var(--apx-fg); background: rgba(255, 255, 255, 0.07); box-shadow: inset 4px 0 0 var(--apx-accent);
+}
