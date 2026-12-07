@@ -2973,3 +2973,37 @@ html body #ui .track-info-ui > .side-panel > .button.watch { grid-column: 2; gri
 html body #ui .track-info-ui > .side-panel > .button.play { grid-column: 2; grid-row: 5; width: auto; margin: 0; height: 64px; }
 html body #ui .track-info-ui { position: absolute; inset: 0; width: auto !important; height: auto !important; }
 html body #ui .track-info-ui > .side-panel { flex: 1 1 0 !important; width: auto !important; min-width: 0; max-width: 1040px; }
+
+/* ---------- 03 · garage: the parts in a grid of tiles in a panel on the left, the car in the middle ---------- */
+html body #ui .customization-panel-ui > .options-panel:not(.hidden) {
+	position: absolute; left: 16px; right: auto; top: 90px; bottom: 90px; width: min(600px, 40vw); height: auto; margin: 0; padding: 56px 16px 16px; box-sizing: border-box;
+	display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 148px; gap: 10px; align-content: start; overflow-y: auto;
+	border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.94); box-shadow: inset 0 0 0 1px var(--apx-line);
+}
+html body #ui .customization-panel-ui > .options-panel:not(.hidden)::before {
+	content: "PIÈCES"; position: absolute; left: 16px; top: 16px; padding-left: 12px; box-shadow: inset 4px 0 0 var(--apx-accent);
+	font-family: var(--apx-font-cond); font-size: 22px; font-weight: 700; letter-spacing: 0.1em; color: var(--apx-fg);
+}
+html body #ui .customization-panel-ui > .options-panel:not(.hidden) > button {
+	position: relative; width: auto; height: auto; min-height: 0; margin: 0; border-radius: var(--apx-r-sm); overflow: hidden;
+}
+html body #ui .customization-panel-ui > .options-panel:not(.hidden) > button > img { width: 100%; height: 100%; object-fit: cover; }
+html body #ui .customization-panel-ui > .options-panel:not(.hidden) > button.selected { box-shadow: 0 0 0 3px var(--apx-fg); }
+/* the tabs (Body, Pattern, Paint…) along the bottom, as the broadcast tabs */
+html body #ui .customization-panel-ui > .tab-bar { height: 74px; }
+html body #ui .customization-panel-ui > .tab-bar > .button { height: 100%; padding: 0 22px; }
+/* the colours in a panel on the right (two columns of three), the car stays in view */
+html body #ui .customization-panel-ui > .color-panel:not(.hidden) {
+	position: absolute; right: 16px; left: auto; top: 90px; bottom: 90px; width: min(540px, 36vw); height: auto; margin: 0; padding: 56px 12px 12px; box-sizing: border-box;
+	display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: auto; gap: 10px; align-content: start; overflow-y: auto;
+	border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.94); box-shadow: inset 0 0 0 1px var(--apx-line);
+}
+html body #ui .customization-panel-ui > .color-panel:not(.hidden)::before {
+	content: "COULEURS"; position: absolute; left: 12px; top: 16px; padding-left: 12px; box-shadow: inset 4px 0 0 var(--apx-accent);
+	font-family: var(--apx-font-cond); font-size: 22px; font-weight: 700; letter-spacing: 0.1em; color: var(--apx-fg);
+}
+html body #ui .customization-panel-ui > .color-panel > .left, html body #ui .customization-panel-ui > .color-panel > .right { display: contents; }
+html body #ui .customization-panel-ui > .color-panel .color { width: auto; height: auto; min-height: 0; margin: 0; display: flex; flex-direction: column; overflow: hidden; }
+html body #ui .customization-panel-ui > .color-panel .color { height: auto !important; max-height: none !important; overflow: visible; }
+html body #ui .customization-panel-ui > .color-panel .color-picker-ui { height: auto !important; flex: none; }
+html body #ui .customization-panel-ui > .color-panel:not(.hidden) { grid-template-rows: none !important; grid-auto-rows: max-content !important; }
