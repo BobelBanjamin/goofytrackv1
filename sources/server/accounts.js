@@ -75,6 +75,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { createEconomy } = require('./economy');
+const { createMarket } = require('./market');
 
 const GIST_DESCRIPTION = 'GoofyTrack accounts';
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
@@ -176,6 +177,12 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
   let officialTracks = [];
   try { officialTracks = JSON.parse(fs.readFileSync(path.join(__dirname, 'official_tracks.json'), 'utf8')); } catch {}
   const economy = createEconomy({ officialTracks: new Set(officialTracks), weekly, log });
+  // the Marché (2.29, market.js): its listings are kept with the sellers' accounts
+  const market = createMarket({
+    all: () => [...accounts].map(([key, account]) => ({ key, account })),
+    ecoOf: economy.ecoOf, item: economy.item, tradable: economy.tradable, owns: economy.owns, pay: economy.pay,
+    changed: key => changed(key), log,
+  });
   // key (lower-case name) -> { name, id, salt, hash, sessions: [sha256(session)], version, blob, created, updated,
   //                            friends: [id], requests: [id] (asked by them), profile: { nickname, countryCode, carStyle } }
   const accounts = new Map();
@@ -797,7 +804,8 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       if (route === 'GET /account/rankings') return getRankings(req, url.searchParams);
       const routes = ['GET /account/save', 'PUT /account/save', 'POST /account/logout', 'POST /account/presence', 'GET /account/friends', 'POST /account/friends',
         'POST /account/password', 'POST /account/recovery', 'POST /account/unlock',
-        'GET /account/economy', 'POST /account/chest', 'POST /account/bundle', 'POST /account/craft', 'POST /account/scrap', 'POST /account/race', 'POST /account/finish', 'POST /account/starter', 'POST /account/coins'];
+        'GET /account/economy', 'POST /account/chest', 'POST /account/bundle', 'POST /account/craft', 'POST /account/scrap', 'POST /account/race', 'POST /account/finish', 'POST /account/starter', 'POST /account/coins',
+        'GET /account/market', 'POST /account/market'];
       if (!routes.includes(route)) return [404, { error: 'not found' }];
       const s = sessionOf(req);
       if (s == null) return [401, { error: 'not logged in' }];
@@ -805,6 +813,7 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       if (route === 'POST /account/logout') return logout(s);
       if (route === 'GET /account/friends') return getFriends(s);
       if (route === 'GET /account/economy') return [200, economy.state(s.account)];
+      if (route === 'GET /account/market') return market.view(s.account);
       const body = await readJson(req);
       if (body == null || typeof body !== 'object') return [400, { error: 'bad request' }];
       if (route === 'POST /account/presence') return updatePresence(s, body);
@@ -813,6 +822,7 @@ function createAccounts({ githubToken = process.env.GITHUB_TOKEN, gistId = proce
       if (route === 'POST /account/recovery') return setRecovery(s, body);
       if (route === 'POST /account/unlock') return giveUnlock(s, body);
       if (route === 'POST /account/coins') return giveCoins(s, body);
+      if (route === 'POST /account/market') return market.post(s.account, s.key, body);
       // the coins: the account is saved when they change
       const coins = { 'POST /account/chest': economy.chest, 'POST /account/bundle': economy.bundle, 'POST /account/craft': economy.craft, 'POST /account/scrap': economy.scrap, 'POST /account/finish': economy.finish, 'POST /account/starter': economy.starter }[route];
       if (coins) { const out = coins(s.account, body); if (out[0] === 200) changed(s.key); return out; }

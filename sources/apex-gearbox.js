@@ -118,6 +118,24 @@
     }
     if (gearEl.textContent !== text) gearEl.textContent = text;
   }
+  // the revs under the speed (2.30): 12 lights, green, then yellow, then red near the shift point
+  let revsEl = null, revsLit = -1;
+  const REV_LIGHTS = 12;
+  function showRevs(rpm) {
+    const sp = document.querySelector('#ui .speedometer-ui');
+    if (sp == null) return;
+    if (revsEl == null || revsEl.parentNode !== sp) {
+      revsEl = document.createElement('div');
+      revsEl.className = 'apex-revs';
+      for (let i = 0; i < REV_LIGHTS; i++) revsEl.appendChild(document.createElement('span')).className = i < 7 ? 'g' : i < 10 ? 'y' : 'r';
+      sp.appendChild(revsEl);
+      revsLit = -1;
+    }
+    const lit = Math.max(0, Math.min(REV_LIGHTS, Math.round((Math.min(rpm, 1) - IDLE) / (1 - IDLE) * REV_LIGHTS)));
+    if (lit === revsLit) return;
+    revsLit = lit;
+    [...revsEl.children].forEach((c, i) => c.classList.toggle('on', i < lit));
+  }
   const style = document.createElement('style');
   style.textContent = `
 #ui .speedometer-ui > .box { display: flex; align-items: stretch; justify-content: flex-end; }
@@ -165,6 +183,7 @@
           step(g, { kmh: car.getSpeedKmh(), throttle: running && up && !down, braking: down, reversing: false, ground: true, running });
         }
         showGear(label(g));
+        showRevs(g.gear === 0 ? 0 : g.rpm);
       } catch (e) { /* the gear is an extra: never in the game's way */ }
     },
   };

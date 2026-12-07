@@ -23,10 +23,10 @@ html:root {
 	--apx-fg-subtle: rgba(243, 245, 248, 0.36);
 
 	/* Accent + status */
-	--apx-accent: #f20d16;
+	--apx-accent: #e00a14;
 	--apx-accent-ink: #ffffff;
-	--apx-accent-soft: rgba(242, 13, 22, 0.13);
-	--apx-accent-ring: rgba(242, 13, 22, 0.55);
+	--apx-accent-soft: rgba(224, 10, 20, 0.13);
+	--apx-accent-ring: rgba(224, 10, 20, 0.55);
 	--apx-good: #4ff0a1;
 	--apx-bad: #ff5a6e;
 	--apx-warn: #ffd24a;
@@ -43,15 +43,17 @@ html:root {
 	--apx-glow: 0 0 0 1px var(--apx-accent-ring), 0 10px 40px rgba(242, 13, 22, 0.16);
 
 	/* Shape + motion */
-	--apx-r-sm: 8px;
-	--apx-r-md: 12px;
-	--apx-r-lg: 18px;
-	--apx-r-xl: 26px;
+	--apx-r-sm: 2px;
+	--apx-r-md: 4px;
+	--apx-r-lg: 6px;
+	--apx-r-xl: 8px;
 	--apx-r-pill: 999px;
 	--apx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
 	/* Type */
-	--apx-font: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+	--apx-font: "Barlow", "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+	/* 2.30: titles, figures, labels (Barlow Condensed, loaded by build.js; offline, the closest system font) */
+	--apx-font-cond: "Barlow Condensed", "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", sans-serif;
 
 	/* Game tokens remapped */
 	--text-color: var(--apx-fg);
@@ -2518,3 +2520,365 @@ html dialog.message-box-ui > div > p {
 	letter-spacing: 0.06em;
 	color: #f5c518;
 }
+
+/* ==========================================================================
+   2.30 · "Pit Wall TV": the home screen as a list, the column on the right (apex-home.js), the shop and the buttons
+   in the broadcast style. Scoped under html body so it wins over the mod scripts' own styles, added after this file.
+   ========================================================================== */
+html body #ui h1, html body #ui h2, html body #ui h3 { font-family: var(--apx-font-cond); letter-spacing: 0.03em; }
+html body #ui .button { border-radius: var(--apx-r-md); }
+
+/* ---------- home: the logo and the version on the left, the menu as a list under them ---------- */
+html body #ui .menu-ui.apex-home:not(.loading-screen) > .logo {
+	position: absolute; left: calc(64px + var(--safe-area-horizontal, 0px)); top: 92px; width: 440px; height: auto; margin: 0; transform: none;
+}
+html body #ui .menu-ui.apex-home:not(.loading-screen):has(> .logo:not(.hidden))::before {
+	left: calc(64px + var(--safe-area-horizontal, 0px)); top: 214px; transform: none; padding: 4px 10px; border-radius: var(--apx-r-sm);
+	font-family: var(--apx-font-cond); font-size: 15px; letter-spacing: 0.14em; text-indent: 0; box-shadow: none;
+}
+html body #ui .menu-ui.apex-home > .main-buttons-container {
+	position: absolute; left: calc(64px + var(--safe-area-horizontal, 0px)); top: 262px; width: min(560px, 44vw); height: auto; margin: 0; padding: 0; transform: none;
+	display: flex; flex-direction: column; align-items: stretch; gap: 0;
+}
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image {
+	order: 1; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 18px;
+	width: 100% !important; height: 66px; margin: 0 !important; padding: 0 24px; border-radius: 0;
+	background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 -1px 0 var(--apx-line);
+	transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image > img,
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image > .market-icon { flex: none; width: 28px; height: 28px; margin: 0; opacity: 0.85; transform: none; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image > .market-icon svg { width: 100%; height: 100%; color: var(--apx-fg); }
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image > p {
+	width: auto; margin: 0; text-align: left; text-indent: 0; font-family: var(--apx-font-cond); font-size: 32px; font-weight: 700; letter-spacing: 0.03em; color: var(--apx-fg);
+}
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image:hover:not(:disabled) {
+	transform: none; background: rgba(255, 255, 255, 0.08); box-shadow: inset 4px 0 0 var(--apx-fg), inset 0 -1px 0 var(--apx-line);
+}
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image:hover:not(:disabled) > img { transform: none; }
+/* the entries in order (apex-home.js names them): Play first, big and red */
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="multiplayer"] { order: 1; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="garage"] { order: 2; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="shop"] { order: 3; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="market"] { order: 4; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="editor"] { order: 5; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="settings"] { order: 6; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > .button-image:last-child:not([data-apex-role="play"]) > img { filter: none; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="play"] {
+	order: 0; height: 108px; margin: 0 0 12px 0 !important; padding: 0 30px; border-radius: var(--apx-r-md);
+	background: var(--apx-accent); box-shadow: 0 18px 50px rgba(224, 10, 20, 0.28);
+}
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="play"] > img { width: 40px; height: 40px; opacity: 1; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="play"] > p { font-size: 58px; color: #fff; }
+html body #ui .menu-ui.apex-home > .main-buttons-container > [data-apex-role="play"]:hover:not(:disabled) { background: #f0141e; box-shadow: 0 22px 60px rgba(224, 10, 20, 0.4); }
+/* the shop keeps its gold, quietly */
+html body #ui .menu-ui.apex-home .apex-shop-tile { border: none; background: transparent; }
+html body #ui .menu-ui.apex-home .apex-shop-tile > p { color: #f7c21a; }
+html body #ui .menu-ui.apex-home .apex-shop-tile.free > .dot { top: 50%; right: 24px; transform: translateY(-50%); }
+/* the credits, small, bottom right; the footer's Music button gives way to the player */
+html body #ui .menu-ui.apex-home > .info { left: auto; right: calc(24px + var(--safe-area-horizontal, 0px)); bottom: 70px; transform: none; text-align: right; }
+html body #ui .menu-ui.apex-home > .info > a { font-size: 12px; }
+html body #ui .menu-ui > .button-bar > button { border-radius: var(--apx-r-md); }
+
+/* ---------- home: the column on the right ---------- */
+html body #ui .menu-ui > .apex-home-side {
+	position: absolute; right: calc(48px + var(--safe-area-horizontal, 0px)); top: 128px; width: min(460px, 34vw); max-height: calc(100% - 210px); overflow-y: auto;
+	display: flex; flex-direction: column; gap: 14px; font-family: var(--apx-font); color: var(--apx-fg); text-align: left; pointer-events: auto;
+}
+html body #ui .menu-ui.loading-screen > .apex-home-side, html body #ui .menu-ui:has(> .main-buttons-container.hidden) > .apex-home-side { display: none; }
+html body #ui .apex-home-side .panel { display: flex; flex-direction: column; border-radius: var(--apx-r-md); overflow: hidden; background: rgba(10, 12, 17, 0.86); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html body #ui .apex-home-side .head { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; box-shadow: inset 0 -1px 0 var(--apx-line); }
+html body #ui .apex-home-side .head .title { display: flex; align-items: center; gap: 10px; font-family: var(--apx-font-cond); font-size: 16px; font-weight: 700; letter-spacing: 0.12em; }
+html body #ui .apex-home-side .head .mark { width: 4px; height: 17px; }
+html body #ui .apex-home-side .head .live { display: flex; align-items: center; gap: 7px; font-family: var(--apx-font-cond); font-weight: 700; font-size: 14px; letter-spacing: 0.1em; color: #ff5a63; }
+html body #ui .apex-home-side .head .live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ff5a63; }
+html body #ui .apex-home-side .head .count { font-size: 14px; color: var(--apx-fg-muted); }
+html body #ui .apex-home-side .big { padding: 14px 18px 0; font-family: var(--apx-font-cond); font-size: 28px; font-weight: 700; line-height: 1.05; }
+html body #ui .apex-home-side .sub { padding: 2px 18px 0; font-size: 14px; color: var(--apx-fg-muted); }
+html body #ui .apex-home-side .sub.pad { padding: 14px 18px; }
+html body #ui .apex-home-side .rows { display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 4px; }
+html body #ui .apex-home-side .row { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: var(--apx-r-sm); }
+html body #ui .apex-home-side .row.self { background: rgba(255, 255, 255, 0.08); }
+html body #ui .apex-home-side .row .pos { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 2px; font-family: var(--apx-font-cond); font-weight: 700; background: var(--apx-fg); color: #0a0c11; }
+html body #ui .apex-home-side .row .name { flex: 1; font-family: var(--apx-font-cond); font-size: 19px; font-weight: 600; letter-spacing: 0.04em; box-shadow: inset 4px 0 0 var(--apx-accent); padding-left: 12px; }
+html body #ui .apex-home-side .row .time { font-family: var(--apx-font-cond); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+html body #ui .apex-home-side .row .time.best { color: #c08bff; }
+html body #ui .apex-home-side button.wide { margin: 8px 18px 16px; height: 44px; border: none; border-radius: var(--apx-r-md); cursor: pointer; font-family: var(--apx-font-cond); font-size: 17px; font-weight: 700; letter-spacing: 0.08em; color: var(--apx-fg); background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+html body #ui .apex-home-side button.wide:hover { background: rgba(255, 255, 255, 0.12); }
+html body #ui .apex-home-side .friend { display: flex; align-items: center; gap: 12px; padding: 10px 18px; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05); }
+html body #ui .apex-home-side .friend .avatar { width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 3px; font-family: var(--apx-font-cond); font-weight: 700; font-size: 18px; color: #0a0c11; }
+html body #ui .apex-home-side .friend .words { flex: 1; min-width: 0; }
+html body #ui .apex-home-side .friend .name { font-weight: 600; font-size: 16px; }
+html body #ui .apex-home-side .friend .sub { padding: 0; font-size: 13px; }
+html body #ui .apex-home-side .friend .join { height: 34px; padding: 0 14px; border: none; border-radius: 3px; cursor: pointer; font-family: var(--apx-font-cond); font-weight: 700; font-size: 15px; letter-spacing: 0.08em; color: #fff; background: var(--apx-accent); }
+html body #ui .apex-home-side button.link { align-self: flex-start; margin: 8px 18px 14px; padding: 0; border: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--apx-fg-muted); background: none; }
+html body #ui .apex-home-side button.link:hover { color: var(--apx-fg); }
+
+/* ---------- home: the "Now playing" player (apex-music.js), at the foot of the right column ---------- */
+html body #ui .apex-home-side > .apex-player {
+	position: static; inset: auto; transform: none; width: auto; margin: 0; display: flex; align-items: center; gap: 16px; padding: 16px 18px;
+	border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.86); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html body #ui .apex-home-side > .apex-player.gone { display: none; }
+html body #ui .apex-home-side > .apex-player .disc { flex: none; width: 64px; height: 64px; }
+html body #ui .apex-home-side > .apex-player .info { flex: 1; min-width: 0; }
+html body #ui .apex-home-side > .apex-player .label { font-family: var(--apx-font-cond); font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--apx-fg-muted); }
+html body #ui .apex-home-side > .apex-player .title { font-family: var(--apx-font-cond); font-size: 24px; font-weight: 700; line-height: 1.1; }
+html body #ui .apex-home-side > .apex-player .artist { font-size: 13px; color: var(--apx-fg-muted); }
+html body #ui .apex-home-side > .apex-player .controls { display: flex; gap: 8px; margin-top: 10px; }
+html body #ui .apex-home-side > .apex-player .controls button { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-weight: 700; letter-spacing: 0.04em; }
+
+/* ---------- the shop in the broadcast style: square tabs, white title, cards with sharp corners ---------- */
+html body #ui .apex-shop h1 { font-family: var(--apx-font-cond); font-style: normal; font-weight: 700; letter-spacing: 0.04em; color: var(--apx-fg); background: none; -webkit-background-clip: border-box; background-clip: border-box; filter: none; box-shadow: inset 5px 0 0 var(--apx-accent); padding-left: 16px; }
+html body #ui .apex-shop .tabs { border-radius: var(--apx-r-md); }
+html body #ui .apex-shop .tabs button { border-radius: var(--apx-r-sm); font-family: var(--apx-font-cond); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; }
+html body #ui .apex-shop .tabs button.on { color: #0a0c11; background: var(--apx-fg); }
+html body #ui .apex-shop .wallet span { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-size: 20px; }
+html body #ui .apex-shop .crate { border-radius: var(--apx-r-lg); }
+html body #ui .apex-shop .crate .name { font-family: var(--apx-font-cond); font-weight: 700; font-size: 24px; }
+html body #ui .apex-shop button.buy, html body #ui .apex-shop button.make { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-weight: 700; letter-spacing: 0.06em; }
+html body #ui .apex-shop .chip { border-radius: var(--apx-r-sm); }
+html body #ui .apex-shop .featured { border-radius: var(--apx-r-lg); }
+html body #ui .apex-shop .featured .title { font-family: var(--apx-font-cond); font-weight: 700; font-size: 44px; }
+html body #ui .apex-shop .coin { display: none; }
+
+/* ---------- the driver's card (apex-account.js), from the home screen: a large card, the car in a hero band ---------- */
+html body #ui .apex-account:not(.docked) { align-items: center; justify-content: center; padding: 32px; background-color: rgba(5, 6, 9, 0.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html body #ui .apex-account:not(.docked) > .panel { width: min(980px, 94vw); max-height: 92vh; border-radius: var(--apx-r-xl); overflow: hidden; background-color: rgba(10, 12, 17, 0.98); }
+html body #ui .apex-account:not(.docked) .header {
+	position: relative; align-items: flex-end; min-height: 260px; padding: 36px 40px 26px calc(40px + min(380px, 38%)); border-bottom: none;
+	background: linear-gradient(rgba(10, 12, 17, 0.7), rgba(10, 12, 17, 0.78)), url("images/crate_stands.jpg") center 60% / cover no-repeat;
+	box-shadow: inset 8px 0 0 var(--apx-accent), inset 0 -1px 0 var(--apx-line);
+}
+html body #ui .apex-account:not(.docked) .header .car {
+	position: absolute; left: 20px; bottom: -6px; width: min(380px, 38%); height: auto; aspect-ratio: 1; object-fit: contain;
+	border: none; border-radius: 0; box-shadow: none; background: none; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+}
+html body #ui .apex-account:not(.docked) .header .close { position: absolute; top: 18px; right: 18px; }
+html body #ui .apex-account:not(.docked) h2 { margin: 0 0 8px 0; font-family: var(--apx-font-cond); font-size: 64px; line-height: 1; letter-spacing: 0.02em; }
+html body #ui .apex-account:not(.docked) .country { font-size: 15px; color: var(--apx-fg); }
+html body #ui .apex-account .player-id { border-radius: var(--apx-r-sm); font-family: var(--apx-font-cond); font-size: 15px; letter-spacing: 0.1em; }
+html body #ui .apex-account .card-tabs button { border-radius: var(--apx-r-sm); font-family: var(--apx-font-cond); font-size: 17px; font-weight: 700; letter-spacing: 0.04em; }
+html body #ui .apex-account:not(.docked) .body { padding: 22px 40px 26px; }
+html body #ui .apex-account:not(.docked) .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+html body #ui .apex-account .stat { border-radius: var(--apx-r-md); box-shadow: inset 0 0 0 1px var(--apx-line); }
+html body #ui .apex-account .stat .label { font-family: var(--apx-font-cond); font-size: 13px; font-weight: 600; letter-spacing: 0.14em; }
+html body #ui .apex-account:not(.docked) .stat .value { font-family: var(--apx-font-cond); font-size: 34px; }
+html body #ui .apex-account .row > button, html body #ui .apex-account .button { border-radius: var(--apx-r-md); }
+@media (max-width: 760px) { html body #ui .apex-account:not(.docked) .header { padding-left: 40px; padding-top: 220px; } html body #ui .apex-account:not(.docked) .header .car { width: 220px; top: 0; bottom: auto; } html body #ui .apex-account:not(.docked) .stats { grid-template-columns: 1fr 1fr; } }
+/* the game hides the menu (track selection, editor...): the list goes with it */
+html body #ui .menu-ui.apex-home > .main-buttons-container.hidden { display: none; }
+
+/* ==========================================================================
+   2.30 · the race HUD in the broadcast style: sharp dark boxes, condensed figures, the timing tower of TV
+   ========================================================================== */
+html body #ui .timer-ui > div > .time, html body #ui .timer-ui > .center > .time,
+html body #ui .speedometer-ui > .box, html body #ui .checkpoint-ui, html body #ui .apex-minimap {
+	border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.86); -webkit-backdrop-filter: none; backdrop-filter: none;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+/* the lap time, the record and the gap */
+html body #ui .timer-ui > div > .title-container > h2 { font-family: var(--apx-font-cond); font-size: 14px; font-weight: 600; letter-spacing: 0.16em; color: rgba(243, 245, 248, 0.8); }
+html body #ui .timer-ui > div > .time > p { font-family: var(--apx-font-cond); font-size: 28px; font-weight: 700; color: var(--apx-fg); }
+html body #ui .timer-ui > .center > .time { padding: 6px 26px 8px; box-shadow: inset 0 -4px 0 var(--apx-accent), 0 10px 30px rgba(0, 0, 0, 0.35); }
+html body #ui .timer-ui > .center > .time > p { font-family: var(--apx-font-cond); font-size: 60px; font-weight: 700; line-height: 1.05; letter-spacing: 0.01em; }
+html body #ui .timer-ui > div > .time > p.green { color: #4ff0a1; }
+html body #ui .timer-ui > div > .time > p.red { color: #ff6b73; }
+html body #ui .timer-ui > div > .title-container > .checkpoint-time { font-family: var(--apx-font-cond); font-size: 24px; font-weight: 700; }
+/* the speed, the gear, the revs */
+html body #ui .speedometer-ui { display: flex; flex-direction: column; align-items: stretch; }
+html body #ui .speedometer-ui > .box { padding: 10px 18px 8px; font-family: var(--apx-font-cond); font-size: 64px; line-height: 1; }
+html body #ui .speedometer-ui > .box > .container > span:last-of-type { font-family: var(--apx-font-cond); font-size: 15px; letter-spacing: 0.14em; opacity: 0.7; }
+html body #ui .speedometer-ui > .box > .apex-gear {
+	order: 2; margin: 0 0 0 16px; min-width: 1.1em; padding: 6px 8px; border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-size: 34px; font-weight: 700;
+	color: var(--apx-fg); background: none; box-shadow: inset 0 0 0 2px rgba(243, 245, 248, 0.85);
+}
+html body #ui .speedometer-ui > .apex-revs {
+	display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-top: -2px; padding: 0 18px 12px;
+	border-radius: 0 0 var(--apx-r-md) var(--apx-r-md); background-color: rgba(10, 12, 17, 0.86);
+}
+html body #ui .speedometer-ui > .apex-revs > span { height: 9px; border-radius: 1px; background: rgba(255, 255, 255, 0.12); transition: background 0.05s; }
+html body #ui .speedometer-ui > .apex-revs > span.g.on { background: #2bb673; }
+html body #ui .speedometer-ui > .apex-revs > span.y.on { background: #f7c21a; }
+html body #ui .speedometer-ui > .apex-revs > span.r.on { background: #ff3b45; }
+html body #ui .speedometer-ui:has(> .apex-revs) > .box { border-radius: var(--apx-r-md) var(--apx-r-md) 0 0; box-shadow: none; }
+html body #ui .speedometer-ui > .checkpoint-speed { font-family: var(--apx-font-cond); font-size: 24px; font-weight: 700; }
+/* the checkpoints / laps */
+html body #ui .checkpoint-ui { padding: 8px 20px 10px; font-family: var(--apx-font-cond); font-size: 46px; box-shadow: inset 0 4px 0 var(--apx-accent), 0 10px 30px rgba(0, 0, 0, 0.35); }
+/* the live gap: a filled box, green ahead, red behind */
+html body #ui .apex-delta {
+	bottom: 118px; min-width: 120px; padding: 5px 16px; border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-size: 26px;
+	color: #fff; background-color: #d8323d; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+html body #ui .apex-delta.ahead { color: #0a0c11; background-color: #2bb673; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+/* the toolbar at the top left, and the track's name */
+html body #ui .game-toolbar-ui > .info-container, html body #ui .game-toolbar-ui > .button-container { border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.86); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body #ui .game-toolbar-ui > .info-container > .content > .track-name { font-family: var(--apx-font-cond); font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
+html body #ui .game-toolbar-ui .button { border-radius: var(--apx-r-sm); }
+
+/* the room's standings: the timing tower */
+html body #ui .apex-room-board { width: 300px; padding: 0 0 6px; border-radius: var(--apx-r-md); overflow: hidden; background-color: rgba(10, 12, 17, 0.88); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4); }
+html body #ui .apex-room-board > .title {
+	align-items: center; margin: 0 0 4px; padding: 12px 14px 12px 18px; font-family: var(--apx-font-cond); font-size: 15px; font-weight: 700; letter-spacing: 0.14em; color: var(--apx-fg);
+	box-shadow: inset 5px 0 0 var(--apx-accent), inset 0 -1px 0 var(--apx-line);
+}
+html body #ui .apex-room-board > .title > span { font-family: var(--apx-font-cond); font-size: 15px; color: var(--apx-fg-muted); }
+html body #ui .apex-room-board > .row {
+	grid-template-columns: 28px minmax(0, 1fr) auto 66px; align-items: center; gap: 10px; margin: 0; padding: 0 12px 0 10px; height: 38px; border-radius: 0;
+	font-family: var(--apx-font-cond); font-size: 19px; font-weight: 600; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+html body #ui .apex-room-board > .row > .rank {
+	width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 2px; font-weight: 700; font-size: 17px; color: #0a0c11; background: var(--apx-fg);
+}
+html body #ui .apex-room-board > .row > .name { font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; box-shadow: inset 4px 0 0 var(--apx-accent); padding-left: 10px; }
+html body #ui .apex-room-board > .row > .time, html body #ui .apex-room-board > .row > .gap { font-variant-numeric: tabular-nums; text-align: right; }
+html body #ui .apex-room-board > .row > .gap { color: var(--apx-fg-muted); }
+html body #ui .apex-room-board > .row.self { color: #0a0c11; background: var(--apx-fg); }
+html body #ui .apex-room-board > .row.self > .rank { color: var(--apx-fg); background: #0a0c11; }
+html body #ui .apex-room-board > .row.self > .gap { color: rgba(10, 12, 17, 0.7); }
+html body #ui .apex-room-board > .row.fastest > .time { color: #b07bff; }
+html body #ui .apex-room-board > .row.self.fastest > .time { color: #6a2bd9; }
+html body #ui .apex-room-board > .row.pb > .time { color: #2bb673; }
+html body #ui .apex-room-board > .contact, html body #ui .apex-room-board > .watchers { padding: 6px 14px 0; font-family: var(--apx-font-cond); letter-spacing: 0.1em; }
+html body #ui .apex-room-board > .empty { padding: 8px 14px; font-family: var(--apx-font-cond); }
+/* the room's banner (lap, last lap) */
+html body #ui .apex-race-hud { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); letter-spacing: 0.04em; }
+
+/* ==========================================================================
+   2.30 · the garage and the Multiplayer screen in the broadcast style (first pass)
+   ========================================================================== */
+html body #ui .customization-ui > .top, html body #ui .customization-panel-ui > .tab-bar { background-color: #0a0c11; box-shadow: inset 0 -1px 0 var(--apx-line); }
+html body #ui .customization-panel-ui > .tab-bar > .button { border-radius: 0; font-family: var(--apx-font-cond); font-size: 20px; font-weight: 600; letter-spacing: 0.04em; background: transparent; box-shadow: none; }
+html body #ui .customization-panel-ui > .tab-bar > .button.selected { color: var(--apx-fg); box-shadow: inset 0 -4px 0 var(--apx-accent); }
+html body #ui .customization-panel-ui .color, html body #ui .customization-panel-ui > .options-panel { border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body #ui .customization-panel-ui .color > h2 { font-family: var(--apx-font-cond); font-size: 14px; letter-spacing: 0.14em; }
+html body #ui .customization-panel-ui .color input[type="text"] { border-radius: var(--apx-r-sm); font-family: var(--apx-font-cond); font-size: 18px; letter-spacing: 0.06em; }
+html body #ui .customization-panel-ui > .options-panel > button { border-radius: var(--apx-r-sm); }
+html body #ui .customization-panel-ui > .options-panel > button.selected { box-shadow: 0 0 0 2px var(--apx-fg); }
+
+html body #ui .multiplayer-ui .main-box, html body #ui .multiplayer-ui .error-box { border-radius: var(--apx-r-lg); background-color: rgba(10, 12, 17, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body #ui .multiplayer-ui .main-box > h2 { font-family: var(--apx-font-cond); font-size: 26px; letter-spacing: 0.08em; box-shadow: inset 4px 0 0 var(--apx-accent); padding-left: 12px; }
+html body #ui .multiplayer-ui .apex-lobby .room { border-radius: 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+html body #ui .multiplayer-ui .apex-lobby .room .host, html body #ui .multiplayer-ui .apex-lobby .room .track { font-family: var(--apx-font-cond); font-size: 20px; font-weight: 700; }
+html body #ui .multiplayer-ui .apex-lobby .room .mode { border-radius: 2px; font-family: var(--apx-font-cond); letter-spacing: 0.1em; text-transform: uppercase; }
+html body #ui .multiplayer-ui .apex-lobby .room > .players { font-family: var(--apx-font-cond); font-size: 20px; font-weight: 700; }
+html body #ui .multiplayer-ui .apex-lobby .room > .join-room, html body #ui .multiplayer-ui .apex-lobby .room > .watch-room { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-weight: 700; letter-spacing: 0.08em; }
+html body #ui .multiplayer-ui .apex-lobby-box > .invite-code-container.apex-code > input.invite-code { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); letter-spacing: 0.14em; }
+
+/* ==========================================================================
+   2.30 · every other screen in the "Pit Wall TV" style of the Figma design: dark sharp panels, condensed capital
+   titles with a red mark, white-filled selection, figures in Barlow Condensed.
+   ========================================================================== */
+/* panels and dialogs */
+html body #ui .message-box-ui > div, html body #ui .invite-ui, html body #ui .news-popup-ui, html body #ui .player-list-ui,
+html body #ui .graph-ui, html body #ui .settings-menu-ui, html body #ui .terms-privacy-ui, html body #ui .leaderboard-ui,
+html body #ui .track-info-ui > .side-panel, html body #ui .track-export-ui > .box, html dialog.message-box-ui > div {
+	border-radius: var(--apx-r-lg); background-color: rgba(10, 12, 17, 0.96); -webkit-backdrop-filter: none; backdrop-filter: none;
+	box-shadow: inset 0 0 0 1px var(--apx-line), 0 24px 70px rgba(0, 0, 0, 0.5);
+}
+html body #ui .invite-ui > h2, html body #ui .news-popup-ui > h2, html body #ui .player-list-ui > h2, html body #ui .graph-ui > h2,
+html body #ui .settings-menu-ui > h2, html body #ui .terms-privacy-ui > h2, html body #ui .leaderboard-ui > h2, html body #ui .leaderboard-ui > h3,
+html body #ui .track-info-ui > .side-panel > h2 {
+	font-family: var(--apx-font-cond); font-size: 26px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--apx-fg);
+}
+html body #ui .settings-menu-ui > h2, html body #ui .leaderboard-ui > h2, html body #ui .leaderboard-ui > h3, html body #ui .player-list-ui > h2, html body #ui .terms-privacy-ui > h2 {
+	display: inline-block; align-self: flex-start; padding-left: 14px; box-shadow: inset 5px 0 0 var(--apx-accent);
+}
+/* selected = filled white, as the Figma segmented controls */
+html body #ui .button.selected, html body #ui .settings-menu-ui .setting .button-wrapper > button.selected {
+	color: #0a0c11; background: var(--apx-fg); box-shadow: none;
+}
+
+/* ---------- track selection ---------- */
+html body #ui .track-selection-ui > .bar { background-color: #0a0c11; box-shadow: inset 0 -1px 0 var(--apx-line); }
+html body #ui .track-selection-ui > .bar > .search-bar-container > input { border-radius: var(--apx-r-md); }
+html body #ui .track-selection-ui .image-button-container > button { border-radius: 0; background: transparent; box-shadow: none; }
+html body #ui .track-selection-ui .image-button-container > button > .cover { border-radius: 0; font-family: var(--apx-font-cond); font-size: 22px; font-weight: 700; letter-spacing: 0.06em; }
+html body #ui .track-selection-ui .image-button-container > button.selected { box-shadow: inset 0 -4px 0 var(--apx-accent); color: var(--apx-fg); background: transparent; }
+html body #ui .track-selection-ui .image-button-container > button.selected > .cover { color: var(--apx-fg); background: transparent; box-shadow: none; }
+html body #ui .track-selection-ui .group-title { font-family: var(--apx-font-cond); font-size: 18px; font-weight: 700; letter-spacing: 0.14em; padding-left: 12px; box-shadow: inset 4px 0 0 var(--apx-accent); }
+html body #ui .track-selection-ui .tracks-container .track button {
+	border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line);
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+html body #ui .track-selection-ui .tracks-container .track button:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 2px var(--apx-fg), 0 12px 30px rgba(0, 0, 0, 0.35); }
+html body #ui .track-selection-ui .track > .button > .thumbnail { border-radius: var(--apx-r-sm); background-color: #14281f; }
+html body #ui .track-selection-ui .track-title > p { font-family: var(--apx-font-cond); font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+html body #ui .track-selection-ui .record { font-family: var(--apx-font-cond); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+html body #ui .track-selection-ui .track.track-of-the-week button { border-radius: var(--apx-r-lg); box-shadow: inset 0 0 0 1px rgba(247, 194, 26, 0.6), 0 12px 36px rgba(0, 0, 0, 0.35); }
+html body #ui .track-selection-ui .track.track-of-the-week button .track-of-the-week-info > .title { font-family: var(--apx-font-cond); font-size: 40px; font-weight: 700; }
+html body #ui .track-selection-ui .track.track-of-the-week button .track-of-the-week-info > .time-remaining { font-family: var(--apx-font-cond); font-weight: 700; }
+
+/* ---------- a track's page: the side panel and the leaderboard as a timing tower ---------- */
+html body #ui .track-info-ui > .side-panel > .thumbnail { border-radius: var(--apx-r-md); background-color: #14281f; }
+html body #ui .track-info-ui > .side-panel > .divider { background-color: var(--apx-line); }
+html body #ui .track-info-ui > .side-panel > .personal-best-title, html body #ui .track-info-ui > .side-panel > .opponents-title {
+	font-family: var(--apx-font-cond); font-size: 14px; font-weight: 600; letter-spacing: 0.14em;
+}
+html body #ui .track-info-ui > .side-panel > .personal-best { font-family: var(--apx-font-cond); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+html body #ui .track-info-ui > .side-panel > .button.play { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-size: 26px; font-weight: 700; letter-spacing: 0.08em; }
+html body #ui .track-info-ui > .side-panel > .button.watch { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); letter-spacing: 0.08em; }
+html body #ui .leaderboard-ui > .container > button.main { border-radius: 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05); font-family: var(--apx-font-cond); font-size: 19px; }
+html body #ui .leaderboard-ui > .container > button.main > div > .position {
+	min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 2px; font-weight: 700; color: #0a0c11; background: var(--apx-fg);
+}
+html body #ui .leaderboard-ui > .container > button.main > div > .position > span { color: #0a0c11; }
+html body #ui .leaderboard-ui > .container > button.main.self:not(:focus-visible) { background: var(--apx-fg); color: #0a0c11; }
+html body #ui .leaderboard-ui > .container > button.main.self:not(:focus-visible) > div > .position { color: var(--apx-fg); background: #0a0c11; }
+html body #ui .leaderboard-ui > .button-wrapper > .button { border-radius: var(--apx-r-md); }
+
+/* ---------- settings: rows with a line between them, segmented choices ---------- */
+html body #ui .settings-menu-ui > .container > h3 { font-family: var(--apx-font-cond); font-size: 16px; font-weight: 700; letter-spacing: 0.14em; color: var(--apx-accent); text-transform: uppercase; }
+html body #ui .settings-menu-ui > .container > .setting { padding: 10px 0; box-shadow: inset 0 -1px 0 var(--apx-line); }
+html body #ui .settings-menu-ui > .container > .setting > p { font-size: 17px; font-weight: 600; }
+html body #ui .settings-menu-ui .setting .button-wrapper { border-radius: var(--apx-r-md); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--apx-line); padding: 3px; gap: 3px; }
+html body #ui .settings-menu-ui .setting .button-wrapper > button { border-radius: var(--apx-r-sm); background: transparent; box-shadow: none; font-weight: 600; }
+html body #ui .settings-menu-ui .button.apply { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-size: 20px; letter-spacing: 0.08em; }
+html body #ui .settings-menu-ui input[type="range"] { accent-color: var(--apx-fg); }
+
+/* ---------- multiplayer: host / join boxes, the room list as a table ---------- */
+html body #ui .multiplayer-ui .main-box .buttons > .button { font-family: var(--apx-font-cond); font-size: 20px; letter-spacing: 0.06em; }
+html body #ui .multiplayer-ui .apex-lobby > .rooms { border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.9); box-shadow: inset 0 0 0 1px var(--apx-line); }
+html body #ui .multiplayer-ui .apex-lobby .room { padding: 12px 16px; }
+html body #ui .multiplayer-ui .apex-lobby .room .mode { padding: 3px 8px; font-size: 13px; background: rgba(255, 255, 255, 0.08); color: var(--apx-fg); box-shadow: inset 3px 0 0 #9aa1ab; }
+html body #ui .multiplayer-ui .apex-lobby .room .mode.race, html body #ui .multiplayer-ui .apex-lobby .room .mode.tournament { box-shadow: inset 3px 0 0 var(--apx-accent); }
+html body #ui .multiplayer-ui .apex-lobby .room .mode.endurance { box-shadow: inset 3px 0 0 #ffb020; }
+html body #ui .multiplayer-ui .apex-lobby .room > .join-room { color: #fff; background: var(--apx-accent); }
+html body #ui .multiplayer-ui .apex-lobby .state { font-family: var(--apx-font-cond); font-size: 18px; letter-spacing: 0.04em; }
+
+/* ---------- loading: the logo, a thin red bar ---------- */
+html body #ui .loading-ui > div { border-radius: 2px; background-color: rgba(255, 255, 255, 0.12); }
+html body #ui .loading-ui > div > div { border-radius: 2px; background-color: var(--apx-accent); }
+
+/* ---------- the room's player list, invites, credits, messages ---------- */
+html body #ui .player-list-ui > .content > div { border-radius: 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05); font-family: var(--apx-font-cond); font-size: 19px; }
+html body #ui .invite-ui input { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-size: 28px; letter-spacing: 0.14em; }
+html body #ui .terms-privacy-ui > .container > .box { border-radius: var(--apx-r-md); background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--apx-line); }
+html body #ui .terms-privacy-ui > .container > .box.apex-credit > h3 { font-family: var(--apx-font-cond); font-size: 22px; letter-spacing: 0.04em; }
+html body #ui .message-box-ui > div > p, html dialog.message-box-ui > div > p { font-size: 17px; line-height: 1.5; }
+
+/* ---------- in a race: the pause menu (the toolbar's), the hints ---------- */
+html body #ui .hint-ui { border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.88); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body #ui .hint-ui > .title > .key-binding, html body #ui .hint-ui > .subtitle > .key-binding { border-radius: 2px; font-family: var(--apx-font-cond); }
+html body #ui .time-announcer-ui { font-family: var(--apx-font-cond); }
+
+/* ---------- the mod's own screens: patch notes, special tournaments, rankings, endurance strategy ---------- */
+html body #ui :is(.apex-notes, .apex-tournament, .apex-rankings) > .panel, html body #ui .apex-endurance-picker > .box {
+	border-radius: var(--apx-r-lg); background-color: rgba(10, 12, 17, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none;
+	box-shadow: inset 0 0 0 1px var(--apx-line), 0 30px 90px rgba(0, 0, 0, 0.55);
+}
+html body #ui :is(.apex-notes, .apex-tournament, .apex-rankings) .header {
+	box-shadow: inset 6px 0 0 var(--apx-accent), inset 0 -1px 0 var(--apx-line);
+}
+html body #ui :is(.apex-notes, .apex-tournament, .apex-rankings) .header :is(h1, h2, .title) {
+	font-family: var(--apx-font-cond); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+html body #ui :is(.apex-notes, .apex-tournament, .apex-rankings) .close { border-radius: var(--apx-r-md); }
+html body #ui .apex-notes .list button, html body #ui .apex-rankings .row, html body #ui .apex-tournament .card { border-radius: var(--apx-r-md); }
+html body #ui .apex-notes .list button.on, html body #ui .apex-notes .list button.selected, html body #ui .apex-notes .list button.active { box-shadow: inset 4px 0 0 var(--apx-accent); }
+html body #ui .apex-notes .body h2, html body #ui .apex-notes .body h3 { font-family: var(--apx-font-cond); letter-spacing: 0.04em; }
+html body #ui .apex-rankings .row { font-family: var(--apx-font-cond); font-size: 19px; }
+html body #ui .apex-tournament .card { background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--apx-line); }
+html body #ui .apex-tournament .card :is(.name, .title, h3) { font-family: var(--apx-font-cond); font-size: 26px; font-weight: 700; }
+html body #ui .apex-endurance-picker .setup-name { font-family: var(--apx-font-cond); font-size: 26px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+html body #ui .apex-endurance-picker .confirm { border-radius: var(--apx-r-md); font-family: var(--apx-font-cond); font-size: 22px; letter-spacing: 0.08em; }

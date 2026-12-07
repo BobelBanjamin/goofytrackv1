@@ -4,7 +4,7 @@ Jeu de course pour Windows et macOS, né de [PolyTrack](https://www.kodub.com) 0
 
 > GoofyTrack part des fichiers de PolyTrack 0.6.3, distribués ici avec l'accord de Kodub ([`sources/game/`](sources/game/)). Ils sont dans le dossier : la première installation ne télécharge que le moteur de l'application (Electron, depuis GitHub). Pas besoin d'installer PolyTrack.
 
-**Version actuelle : 2.29.1** 
+**Version actuelle : 2.30** 
 Le détail de chaque version est dans les [patch notes](sources/PATCHNOTES.md).
 
 ![Menu principal](sources/docs/menu.jpg)
@@ -18,7 +18,8 @@ Le détail de chaque version est dans les [patch notes](sources/PATCHNOTES.md).
 ![Garage](sources/docs/garage.jpg)
 
 **Interface « Apex »**
-- Interfaces améliorées
+- Interfaces améliorées ; depuis la 2.30, le style « Pit Wall TV » de la maquette Figma sur tous les écrans (polices Barlow, angles nets), un accueil en liste avec une colonne tournoi / amis / musique (`apex-home.js`) et un HUD de course façon télé
+- **Marché** (2.30) : les joueurs se vendent leurs pièces de coffre en Goofy Coins, 5 % de frais ; onglet Marché de la Boutique (`apex-economy.js`, `server/market.js`)
 - Les couleurs, rayons et ombres sont des variables en tête de `apex-theme.css`.
 
 **Graphismes**
