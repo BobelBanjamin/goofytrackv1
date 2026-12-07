@@ -3155,3 +3155,56 @@ html body #ui .settings-menu-ui > .apex-settings-nav > .apex-settings-tab:hover 
 html body #ui .settings-menu-ui > .apex-settings-nav > .apex-settings-tab.selected {
 	color: var(--apx-fg); background: rgba(255, 255, 255, 0.07); box-shadow: inset 4px 0 0 var(--apx-accent);
 }
+
+/* ---------- 11 · friends: the Friends tab of the driver card fills the screen, a top bar (name, number, tabs, close),
+   the friends in a big list on the left, "add a friend" in a panel on the right ---------- */
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) {
+	position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; border-radius: 0; transform: none;
+	background: linear-gradient(rgba(8, 10, 14, 0.94), rgba(8, 10, 14, 0.98)); box-shadow: none; overflow: hidden;
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend)::before { display: none; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header {
+	position: absolute; left: 0; right: 0; top: 0; height: 96px; min-height: 0; padding: 0 0 0 128px; box-sizing: border-box; display: flex; align-items: center;
+	background: rgba(8, 10, 14, 0.96); border-bottom: 1px solid var(--apx-line); overflow: visible;
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header::before, html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header::after {
+	content: ""; position: absolute; left: 112px; top: 30px; width: 5px; height: 36px; background: var(--apx-accent); inset-inline-end: auto; bottom: auto; right: auto;
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .car { display: none; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .who { position: static; width: auto; display: flex; align-items: center; gap: 16px; padding: 0; margin: 0; transform: none; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .who > h2 { font-size: 44px; line-height: 1; margin: 0; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .who > .country { display: none; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .close { position: absolute; left: 48px; right: auto; top: 24px; width: 48px; height: 48px; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .card-tabs {
+	position: absolute; top: 26px; right: 48px; left: auto; width: 640px; margin: 0; z-index: 2;
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body {
+	position: absolute; left: 48px; right: 48px; top: 128px; bottom: 48px; width: auto; max-height: none; margin: 0; padding: 0; overflow: hidden;
+	display: grid; grid-template-columns: minmax(0, 1fr) 480px; grid-template-rows: max-content max-content 1fr; gap: 16px 28px;
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body > .friends-list {
+	grid-column: 1; grid-row: 1 / -1; margin: 0; padding: 20px 24px; overflow-y: auto; border-radius: var(--apx-r-md);
+	background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line);
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body > .friends-list > h3 {
+	font-size: 20px; letter-spacing: 0.12em; padding: 0 0 14px 14px; margin: 0 0 12px; box-shadow: inset 4px 0 0 var(--apx-green, #2ad36b); border-bottom: 1px solid var(--apx-line);
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body > .add-friend {
+	grid-column: 2; grid-row: 1; width: auto; margin: 0; padding: 70px 20px 20px; position: relative; display: flex; gap: 12px; flex-wrap: wrap;
+	border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line);
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body > .add-friend::before {
+	content: "AJOUTER UN AMI"; position: absolute; left: 20px; top: 22px; padding-left: 14px; box-shadow: inset 4px 0 0 var(--apx-accent);
+	font-family: var(--apx-font-cond); font-size: 22px; font-weight: 700; letter-spacing: 0.1em; color: var(--apx-fg);
+}
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body > .add-friend > input { flex: 1 1 200px; height: 52px; font-size: 18px; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body > .add-friend > button { height: 52px; padding: 0 24px; font-size: 18px; text-transform: uppercase; letter-spacing: 0.08em; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body > .state { grid-column: 2; grid-row: 2; margin: 0; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) { position: fixed !important; inset: 0 !important; width: auto !important; max-width: none !important; max-height: none !important; height: auto !important; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header { background-image: none !important; background-color: rgba(8, 10, 14, 0.96) !important; height: 96px !important; min-height: 0 !important; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header { padding: 0 0 0 128px !important; align-items: center !important; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .who { margin: 0 !important; padding: 0 !important; flex-direction: row !important; align-items: center !important; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .who > h2 { font-size: 44px !important; margin: 0 !important; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .who > .country { display: none !important; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body { margin: 0 !important; left: 48px !important; right: 48px !important; }
+html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend)::after { display: none !important; }
