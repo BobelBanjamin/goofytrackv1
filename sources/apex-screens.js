@@ -87,51 +87,116 @@
     window.apexGarageShift = right > left ? ((left + right) / 2 - W / 2) / W : 0;
   }
   // ---------------------------------------------------------------- the header of every page (2.30)
-  // The design's header: a bar with back as a square arrow, the page's title after a red mark, its tabs, and the
-  // Goofy Coins on the right in a gold pill (apex-theme.css draws it). Here, what the pages do not have: the title, in
-  // the game's language, and the pill (only shown, the shop has its own).
+  // ONE header for every page, as in the design: a 96px bar, back as a square arrow at the left, the page's title after
+  // a red mark, the page's tabs as text after the title, and on the right the page's own buttons then the Goofy Coins
+  // in a gold pill. Every page builds its header its own way: here each one's parts are found and marked
+  // (apx-hdr-back, apx-hdr-title, apx-hdr-tabs, apx-hdr-right), and apex-theme.css puts the marked parts at the same
+  // place, the same size, on every page. What a page does not have (a title, the pill) is added.
   const french = () => String(window.apexLanguage || navigator.language || '').toLowerCase().startsWith('fr');
-  function title(bar, after, fr, en) {
-    let t = bar.querySelector(':scope > .apex-header-title');
-    if (!t) {
-      t = document.createElement('span');
-      t.className = 'apex-header-title';
-      after ? after.after(t) : bar.prepend(t);
+  const BACK = 'button:has(> img[src*="back"]), .button:has(> img[src*="back"])';
+  const PAGES = [
+    // play: the track selection
+    { root: '.track-selection-ui', back: ':scope > .bar > .button:first-child', title: ['JOUER', 'PLAY'], titleIn: ':scope > .bar',
+      tabs: ':scope > .image-button-container', right: [':scope > .bar > .search-bar-container'], coins: true },
+    // a track's page
+    { root: '.track-info-ui', back: ':scope > .leaderboard-ui > .button-wrapper > ' + BACK.split(', ').join(', :scope > .leaderboard-ui > .button-wrapper > '),
+      titleEl: ':scope > .side-panel > h2', coins: true },
+    // the garage
+    { root: '.customization-ui', back: ':scope > .top > .button:first-child', title: ['GARAGE', 'GARAGE'], titleIn: ':scope > .top',
+      tabs: ':scope > .customization-panel-ui > .tab-bar', right: [':scope > .top > .button.right'], coins: true },
+    // multiplayer: the rooms, then hosting
+    { root: '.multiplayer-ui:has(> .join:not(.hidden))', back: ':scope > .join > .main-box > .buttons > .button:first-child',
+      titleEl: ':scope > .join > .main-box > h2', right: [':scope > .join > .main-box > .apex-code', ':scope > .join > .main-box > .buttons > .button.join'] },
+    { root: '.multiplayer-ui:not(.apex-vote):not(.apex-change-track):has(> .host:not(.hidden))', back: ':scope > .host > .main-box ' + BACK.split(', ').join(', :scope > .host > .main-box '),
+      titleEl: ':scope > .host > .main-box > h2' },
+    // settings
+    { root: '.settings-menu-ui', back: ':scope > .button-wrapper > .cancel', titleEl: ':scope > h2',
+      right: [':scope > .button-wrapper > .button:not(.cancel):not(.apply)', ':scope > .button-wrapper > .apply'] },
+    // the driver card on its Friends tab
+    { root: '.apex-account:not(.docked) .panel:has(> .body > .add-friend)', back: ':scope > .header > .close', titleEl: ':scope > .header > .who',
+      tabs: ':scope > .card-tabs' },
+    // the mod's pages
+    { root: '.apex-tournament > .panel', back: ':scope > .header > .close', titleEl: ':scope > .header > h2', coins: true },
+    { root: '.apex-rankings > .panel', back: ':scope > .header > .close', titleEl: ':scope > .header > h2', coins: true },
+    { root: '.apex-shop', back: ':scope > .page > .top > .back', titleEl: ':scope > .page > .top > .apex-header-title',
+      tabs: ':scope > .page > .tabs', coins: true },
+    { root: '.apex-crate-scene', back: ':scope > .bar .back', titleEl: ':scope > .bar > .title', coins: true },
+    // the editor
+    { root: '.editor-ui', back: ':scope > .top > .button-bar > .button:first-child', titleEl: ':scope > .top > .track-settings-container',
+      right: [':scope > .top > .button-bar > .button:not(:first-child)'] },
+  ];
+  const mark = (el, cls) => { if (el && !el.classList.contains(cls)) el.classList.add(cls); return el; };
+  function header(page, root) {
+    mark(root, 'apx-hdr-page');
+    if (!root.querySelector(':scope > .apx-hdr-bg')) root.prepend(Object.assign(document.createElement('div'), { className: 'apx-hdr-bg' }));
+    const parts = [];
+    const back = root.querySelector(page.back);
+    if (back) parts.push(mark(back, 'apx-hdr-back'));
+    let title = page.titleEl ? root.querySelector(page.titleEl) : null;
+    if (!title && page.title) {
+      const holder = root.querySelector(page.titleIn) || root;
+      title = holder.querySelector(':scope > .apex-header-title');
+      if (!title) {
+        title = holder.appendChild(Object.assign(document.createElement('span'), { className: 'apex-header-title' }));
+      }
+      const text = french() ? page.title[0] : page.title[1];
+      if (title.textContent !== text) title.textContent = text;
     }
-    const text = french() ? fr : en;
-    if (t.textContent !== text) t.textContent = text;
+    if (title) parts.push(mark(title, 'apx-hdr-title'));
+    const tabs = page.tabs ? root.querySelector(page.tabs) : null;
+    if (tabs) {
+      parts.push(mark(tabs, 'apx-hdr-tabs'));
+      const end = title ? Math.round(title.getBoundingClientRect().right) + 24 : 116;
+      if (root.style.getPropertyValue('--apx-tabs-left') !== end + 'px') root.style.setProperty('--apx-tabs-left', end + 'px');
+    }
+    // on the right, from the right edge: the coins last, then the page's buttons before them
+    const right = [];
+    for (const sel of page.right || []) right.push(...root.querySelectorAll(sel));
+    if (page.coins) right.push(coins(root));
+    let x = 48;
+    for (const el of right.reverse()) {
+      if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue;
+      parts.push(mark(el, 'apx-hdr-right'));
+      if (el.style.getPropertyValue('--apx-r') !== x + 'px') el.style.setProperty('--apx-r', x + 'px');
+      x += Math.round(el.getBoundingClientRect().width) + 12;
+    }
+    // what is between the page and its parts must not hold them in place (a transform, a blur: the parts are fixed)
+    for (const p of parts) {
+      for (let a = p.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+        if (a.classList.contains('apx-hdr-flat')) continue;
+        const c = getComputedStyle(a);
+        if (c.transform !== 'none' || c.filter !== 'none' || (c.backdropFilter && c.backdropFilter !== 'none') || (c.webkitBackdropFilter && c.webkitBackdropFilter !== 'none')) a.classList.add('apx-hdr-flat');
+      }
+    }
   }
-  function coins(parent, before) {
-    let pill = parent.querySelector(':scope > .apex-header-gc');
+  function coins(root) {
+    let pill = root.querySelector(':scope > .apex-header-gc');
     if (!pill) {
-      pill = document.createElement('div');
+      pill = root.appendChild(document.createElement('div'));
       pill.className = 'apex-header-gc';
       pill.appendChild(document.createElement('span')).className = 'amount';
       pill.appendChild(document.createElement('span')).className = 'unit';
       pill.lastChild.textContent = 'GC';
-      before ? before.before(pill) : parent.appendChild(pill);
     }
     const e = window.ApexAccount?.economy;
     const text = e == null ? '–' : Math.round(e.coins).toLocaleString(french() ? 'fr-FR' : 'en-GB');
     if (pill.firstChild.textContent !== text) pill.firstChild.textContent = text;
+    return pill;
   }
   function headers() {
-    const play = document.querySelector('#ui .track-selection-ui > .bar');
-    if (play) {
-      title(play, play.querySelector(':scope > .button'), 'JOUER', 'PLAY');
-      coins(play);
+    for (const page of PAGES) {
+      for (const root of document.querySelectorAll('#ui ' + page.root)) {
+        if (root.getBoundingClientRect().width > 0) header(page, root);
+      }
     }
-    const garage = document.querySelector('#ui .customization-ui > .top');
-    if (garage) coins(garage, garage.querySelector(':scope > .button.right'));
-    const track = document.querySelector('#ui .track-info-ui');
-    if (track) coins(track);
   }
 
   // the tabs only switch classes, and the panels can change size: checked a few times a second (a few queries
-  // outside these pages)
+  // outside these pages); a page built or rebuilt gets its header at once, before it is drawn (below)
   setInterval(() => { garageShift(); headers(); }, 200);
 
   const watch = new MutationObserver(() => {
+    headers();
     const menu = document.querySelector('#ui .settings-menu-ui');
     if (menu) settingsNav(menu);
     const notes = document.querySelector('#ui .apex-notes');
