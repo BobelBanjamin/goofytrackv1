@@ -3007,3 +3007,108 @@ html body #ui .customization-panel-ui > .color-panel .color { width: auto; heigh
 html body #ui .customization-panel-ui > .color-panel .color { height: auto !important; max-height: none !important; overflow: visible; }
 html body #ui .customization-panel-ui > .color-panel .color-picker-ui { height: auto !important; flex: none; }
 html body #ui .customization-panel-ui > .color-panel:not(.hidden) { grid-template-rows: none !important; grid-auto-rows: max-content !important; }
+
+/* ---------- 04 · multiplayer: a top bar (back, title, code to join), the rooms in a big table on the left and a
+   "host a room" panel on the right ---------- */
+html body #ui .multiplayer-ui:has(> .join:not(.hidden)) { position: fixed; inset: 0; }
+html body #ui .multiplayer-ui > .join.apex-lobby-join { position: absolute; inset: 0; width: auto; max-width: none; margin: 0; transform: none; }
+html body #ui .multiplayer-ui > .join > .main-box > .apex-lobby > .rooms { max-height: none; }
+html body #ui .multiplayer-ui > .join > .main-box {
+	position: absolute; inset: 0; width: auto; max-width: none; height: auto; margin: 0; padding: 0; border-radius: 0;
+	background: linear-gradient(rgba(8, 10, 14, 0.86), rgba(8, 10, 14, 0.94)); box-shadow: none;
+}
+html body #ui .multiplayer-ui > .join > .main-box::before { display: none; }
+html body #ui .multiplayer-ui > .join > .main-box > h2 {
+	position: absolute; left: 0; right: 0; top: 0; height: 96px; margin: 0; padding: 0 0 0 128px; box-sizing: border-box;
+	display: flex; align-items: center; justify-content: flex-start; text-align: left; font-size: 44px; letter-spacing: 0.04em; color: var(--apx-fg);
+	background: rgba(8, 10, 14, 0.96); border-bottom: 1px solid var(--apx-line); box-shadow: none;
+}
+html body #ui .multiplayer-ui > .join > .main-box > h2::after {
+	content: ""; position: absolute; left: 112px; top: 30px; width: 5px; height: 36px; background: var(--apx-accent);
+}
+html body #ui .multiplayer-ui > .join > .main-box > .apex-lobby {
+	position: absolute; left: 48px; top: 128px; right: 600px; bottom: 48px; margin: 0; padding: 0; overflow-y: auto;
+	border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line);
+}
+html body #ui .multiplayer-ui > .join > .main-box > .apex-lobby > .rooms { width: auto; height: auto; margin: 0; padding: 16px; }
+html body #ui .multiplayer-ui > .join > .main-box > .apex-code {
+	position: absolute; top: 0; right: 200px; height: 96px; margin: 0; padding: 0; display: flex; align-items: center; gap: 12px; z-index: 2;
+}
+html body #ui .multiplayer-ui > .join > .main-box > .apex-code > .label { font-family: var(--apx-font-cond); font-size: 0; letter-spacing: 0.16em; }
+html body #ui .multiplayer-ui > .join > .main-box > .apex-code > .label::after { content: "CODE"; font-size: 15px; font-weight: 700; color: rgba(243, 245, 248, 0.6); }
+html body #ui .multiplayer-ui > .join > .main-box > .apex-code > .invite-code { width: 200px; height: 48px; font-size: 20px; letter-spacing: 0.12em; }
+html body #ui .multiplayer-ui > .join > .main-box > .buttons { position: static; height: 0; margin: 0; padding: 0; border: 0; }
+/* back: the square arrow at the left of the bar */
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:first-child {
+	position: absolute; left: 48px; top: 24px; width: 48px; height: 48px; min-width: 0; margin: 0; padding: 0; font-size: 0; justify-content: center; z-index: 2;
+}
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:first-child > img { margin: 0; }
+/* join: next to the code */
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button.join {
+	position: absolute; right: 48px; top: 24px; height: 48px; margin: 0; padding: 0 22px; z-index: 2;
+}
+/* the panel on the right, with host as its big red button */
+html body #ui .multiplayer-ui > .join > .main-box::after {
+	content: "Choisis une piste, le mode (Casual, Compétitif, Course), le nombre de joueurs et si la room est publique. Tes amis te rejoignent avec le code de la room.";
+	white-space: pre-line; position: absolute; right: 48px; top: 128px; bottom: 48px; width: 520px; padding: 88px 28px 0 28px; box-sizing: border-box;
+	border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.92) linear-gradient(var(--apx-accent), var(--apx-accent)) 28px 32px / 5px 30px no-repeat;
+	box-shadow: inset 0 0 0 1px var(--apx-line); font-family: var(--apx-font); font-size: 16px; line-height: 1.5; color: rgba(243, 245, 248, 0.7);
+}
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2) {
+	position: absolute; right: 76px; bottom: 76px; width: 464px; height: 64px; margin: 0; justify-content: center; z-index: 2;
+	font-family: var(--apx-font-cond); font-size: 0; background: var(--apx-accent); color: #fff; border-radius: var(--apx-r-sm);
+}
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2)::after { display: block; content: "CRÉER LA ROOM"; font-size: 28px; font-weight: 700; letter-spacing: 0.1em; }
+html body #ui .multiplayer-ui > .join > .error-box { position: absolute; left: 48px; right: 600px; bottom: 8px; }
+/* hosting: the same bar, the track as a big card on the left, the options in the panel on the right */
+html body #ui .multiplayer-ui:has(> .host:not(.hidden)):not(.apex-vote):not(.apex-change-track) { position: fixed; inset: 0; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host { position: absolute; inset: 0; width: auto; margin: 0; transform: none; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box {
+	position: absolute; inset: 0; width: auto; max-width: none; height: auto; margin: 0; padding: 0 48px 48px; box-sizing: border-box; border-radius: 0;
+	display: grid; grid-template-columns: minmax(0, 1fr) 560px; grid-auto-rows: max-content; column-gap: 32px; row-gap: 14px; align-content: start; overflow-y: auto;
+	background: linear-gradient(rgba(8, 10, 14, 0.86), rgba(8, 10, 14, 0.94)); box-shadow: none;
+}
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box::before { display: none; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > * { grid-column: 2; margin: 0; width: auto; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > h2 {
+	grid-column: 1 / -1; height: 96px; margin: 0 -48px 18px; padding: 0 0 0 128px; box-sizing: border-box; position: relative;
+	display: flex; align-items: center; text-align: left; font-size: 44px; letter-spacing: 0.04em; color: var(--apx-fg);
+	background: rgba(8, 10, 14, 0.96); border-bottom: 1px solid var(--apx-line); box-shadow: none;
+}
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > h2::after {
+	content: ""; position: absolute; left: 112px; top: 30px; width: 5px; height: 36px; background: var(--apx-accent);
+}
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .error-box { grid-column: 1 / -1; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .track-button {
+	grid-column: 1; grid-row: 3 / span 6; height: auto; min-height: 520px; display: flex; flex-direction: column; align-items: stretch; padding: 0; overflow: hidden;
+}
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .track-button > .thumbnail {
+	width: 100%; height: auto; flex: 1 1 auto; min-height: 0; object-fit: contain; background-color: #14281f; padding: 24px; box-sizing: border-box; margin: 0;
+}
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .track-button > .name { padding: 18px 24px; font-size: 30px; text-align: left; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .buttons { position: static; height: auto; padding: 0; border: 0; background: none; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .buttons > .button:first-child {
+	position: absolute; left: 48px; top: 24px; width: 48px; height: 48px; min-width: 0; margin: 0; padding: 0; font-size: 0; justify-content: center; z-index: 2;
+}
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .buttons > .button:first-child > img { margin: 0; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .buttons > .button:last-child {
+	width: 100%; height: 64px; margin: 8px 0 0; justify-content: center; font-family: var(--apx-font-cond); font-size: 28px; letter-spacing: 0.1em; text-transform: uppercase;
+	background: var(--apx-accent); color: #fff;
+}
+html body #ui .multiplayer-ui > .join.apex-lobby-join > .main-box, html body #ui .multiplayer-ui > .join.apex-lobby-join > .error-box { width: auto; }
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2)::after { white-space: nowrap; flex: none; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > h2 { grid-row: 1; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .error-box { grid-row: 2; }
+html body #ui .multiplayer-ui:not(.apex-vote):not(.apex-change-track) > .host > .main-box > .track-button { min-height: 0; height: calc(100vh - 220px); max-height: 640px; }
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2) { display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; }
+html body #ui .multiplayer-ui > .join > .main-box > .experimental-warning {
+	display: block !important; position: absolute; right: 48px; top: 128px; width: 520px; height: 0; overflow: visible; z-index: 1; pointer-events: none;
+}
+html body #ui .multiplayer-ui > .join > .main-box > .experimental-warning > * { display: none; }
+html body #ui .multiplayer-ui > .join > .main-box > .experimental-warning::before {
+	content: "HÉBERGER UNE ROOM"; position: absolute; left: 44px; top: 28px; font-family: var(--apx-font-cond); font-size: 32px; font-weight: 700; letter-spacing: 0.08em; color: var(--apx-fg);
+}
+html body #ui .multiplayer-ui > .join > .main-box > .experimental-warning { height: auto; padding: 26px 0 0 44px; box-sizing: border-box; }
+html body #ui .multiplayer-ui > .join > .main-box > .experimental-warning::before { position: static; display: block; }
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2)::after { position: absolute; inset: 0; display: flex !important; align-items: center; justify-content: center; }
+html body #ui .multiplayer-ui > .join > .main-box > .buttons > .button:nth-child(2)::after { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; width: auto !important; height: auto !important; transform: none !important; margin: 0 !important; background: none !important; }
