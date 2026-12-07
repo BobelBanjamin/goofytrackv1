@@ -22,7 +22,7 @@ Chaque nouvelle version ajoute son paragraphe en haut de cette liste (le jeu l'a
 - **Les écrans reprennent la mise en page de la maquette**, pas seulement ses couleurs :
   - **Sélection des pistes** : barre en haut (retour, onglets, recherche), la piste de la semaine dans une colonne à gauche, les pistes en grille de cartes avec leur carte en grand.
   - **Page d'une piste** : grande zone à gauche, classement à droite.
-  - **Garage** : les pièces dans une grille de tuiles à gauche, les couleurs dans un panneau à droite (deux colonnes), la voiture au milieu, les onglets en bas.
+  - **Garage** : le bandeau du haut de la maquette (retour, titre « GARAGE », les onglets au centre, Livrées à droite) ; Défaut, Aléatoire, Annuler et Remettre dans une barre en bas. Les pièces sont dans une grille de tuiles à gauche, les couleurs dans un panneau à droite (deux colonnes). La voiture se place au milieu de l'espace que laissent les panneaux, pour qu'on la voie en entier.
   - **Multijoueur** : barre en haut avec le code et Rejoindre, les rooms dans un grand tableau à gauche, le panneau « Héberger une room » à droite ; l'écran pour héberger montre la piste en grand à gauche et les options à droite.
   - **Paramètres** : barre en haut (retour, Réinitialiser, Appliquer), les catégories dans une liste à gauche (un clic y mène, celle à l'écran s'allume), les réglages dans un grand panneau.
   - **Amis** : l'onglet Amis de la carte du pilote passe en plein écran, la liste des amis à gauche, « Ajouter un ami » à droite.

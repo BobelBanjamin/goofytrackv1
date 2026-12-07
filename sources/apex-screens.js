@@ -74,6 +74,21 @@
     pick(versions.find(d => d.open) || versions[0]);
   }
 
+  // ---------------------------------------------------------------- garage: the car beside the panels
+  // The garage draws its car shifted by window.apexGarageShift (a fraction of the screen width, patch_bundle.js):
+  // to the middle of the space between the panel on the left (the parts) and the one on the right (the colours).
+  function garageShift() {
+    const ui = document.querySelector('#ui .customization-panel-ui');
+    if (!ui) { window.apexGarageShift = 0; return; }
+    const W = window.innerWidth, shown = el => el && !el.classList.contains('hidden') && el.getBoundingClientRect().width > 0;
+    // the garage keeps a panel per tab: the ones shown count
+    const edge = (sel, side, none) => [...ui.querySelectorAll(sel)].filter(shown).map(el => el.getBoundingClientRect()[side])[0] ?? none;
+    const left = edge(':scope > .options-panel', 'right', 0), right = edge(':scope > .color-panel', 'left', W);
+    window.apexGarageShift = right > left ? ((left + right) / 2 - W / 2) / W : 0;
+  }
+  // the tabs only switch classes, and the panels can change size: checked a few times a second (one query outside the garage)
+  setInterval(garageShift, 200);
+
   const watch = new MutationObserver(() => {
     const menu = document.querySelector('#ui .settings-menu-ui');
     if (menu) settingsNav(menu);

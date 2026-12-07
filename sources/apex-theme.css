@@ -3373,3 +3373,60 @@ html body #ui .editor-height-selector-ui > p { width: auto; margin: 0; font-fami
 html body #ui .side > .side-panel { background: rgba(10, 12, 17, 0.94); box-shadow: inset 1px 0 0 var(--apx-line); }
 html body #ui .side > .side-panel > button { border-radius: var(--apx-r-sm); }
 html body #ui .editor-side-toolbar-ui > button, html body #ui .editor-side-toolbar-ui > .accordion { border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.9); box-shadow: inset 0 0 0 1px var(--apx-line); }
+
+/* ---------- 03 · garage, the header of the design (2.30): back as a square arrow and the "GARAGE" title on the left,
+   the tabs (Body, Pattern, Paint…) in the middle of the bar, Liveries on the right; Default, Random, Undo and Redo
+   in a bar along the bottom. The car is drawn in the space the panels leave (apex-screens.js). ---------- */
+html body #ui .customization-ui > .top {
+	position: absolute; left: 0; right: 0; top: 0; height: 96px; padding: 0 32px; gap: 8px; z-index: 3;
+	background-color: rgba(8, 10, 14, 0.96); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 -1px 0 var(--apx-line);
+}
+html body #ui .customization-ui > .top > .button:first-child {
+	width: 48px; height: 48px; min-width: 0; margin: 0; padding: 0; justify-content: center; font-size: 0; flex: none;
+}
+html body #ui .customization-ui > .top > .button:first-child > img.button-icon { margin: 0; }
+html body #ui .customization-ui > .top::before {
+	content: "GARAGE"; order: 1; margin-left: 12px; padding-left: 17px; flex: none;
+	background: linear-gradient(var(--apx-accent), var(--apx-accent)) 0 50% / 5px 30px no-repeat;
+	font-family: var(--apx-font-cond); font-size: 40px; font-weight: 700; letter-spacing: 0.04em; line-height: 46px; color: var(--apx-fg);
+}
+html body #ui .customization-ui > .top > .button:first-child { order: 0; }
+html body #ui .customization-ui > .top > .button.right {
+	order: 2; margin-left: auto; height: 48px; padding: 0 20px; font-family: var(--apx-font-cond); font-size: 17px; font-weight: 700;
+	letter-spacing: 0.08em; text-transform: uppercase;
+}
+/* Default, Random, Undo, Redo: along the bottom, on the left */
+html body #ui .customization-ui > .top > .button:not(:first-child):not(.right) {
+	position: fixed; bottom: 16px; top: auto; height: 42px; margin: 0; padding: 0 14px; font-size: 15px; z-index: 3;
+}
+html body #ui .customization-ui > .top > .button:not(:first-child):not(.right) { width: 128px; justify-content: center; }
+html body #ui .customization-ui > .top > .button:has(> img[src*="reset"]) { left: 32px; }
+html body #ui .customization-ui > .top > .button:has(> img[src*="random"]) { left: 168px; }
+html body #ui .customization-ui > .top > .button.apx-undo { left: 304px; }
+html body #ui .customization-ui > .top > .button.apx-redo { left: 440px; }
+html body #ui .customization-ui > .top > .button:not(:first-child):not(.right) > img.button-icon { width: 18px; height: 18px; }
+html body #ui .customization-ui::after {
+	content: "Glisser pour tourner la voiture · molette pour zoomer"; position: fixed; left: 0; right: 0; bottom: 0; height: 74px;
+	display: flex; align-items: center; justify-content: flex-end; padding: 0 32px; box-sizing: border-box; pointer-events: none;
+	background: rgba(8, 10, 14, 0.96); box-shadow: inset 0 1px 0 var(--apx-line);
+	font-family: var(--apx-font); font-size: 14px; color: rgba(243, 245, 248, 0.6); z-index: 2;
+}
+/* the tabs: in the header, centred, as text */
+html body #ui .customization-ui .customization-panel-ui > .tab-bar {
+	position: fixed; left: 50%; right: auto; top: 0; bottom: auto; transform: translateX(-50%); width: auto; height: 96px;
+	padding: 0; gap: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; z-index: 4;
+}
+html body #ui .customization-ui .customization-panel-ui > .tab-bar > .button {
+	height: 96px; margin: 0; padding: 0 20px; border-radius: 0; background: transparent; box-shadow: none;
+	font-family: var(--apx-font-cond); font-size: 20px; font-weight: 600; letter-spacing: 0.02em; color: rgba(243, 245, 248, 0.62);
+}
+html body #ui .customization-ui .customization-panel-ui > .tab-bar > .button > img.button-icon { display: none; }
+html body #ui .customization-ui .customization-panel-ui > .tab-bar > .button:hover { color: var(--apx-fg); background: rgba(255, 255, 255, 0.04); }
+html body #ui .customization-ui .customization-panel-ui > .tab-bar > .button.selected {
+	color: var(--apx-fg); background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 -3px 0 var(--apx-accent);
+}
+html body #ui .customization-ui .customization-panel-ui > .tab-bar > .button::before,
+html body #ui .customization-ui .customization-panel-ui > .tab-bar > .button::after { display: none; }
+/* the panels between the header and the bottom bar */
+html body #ui .customization-panel-ui > .options-panel:not(.hidden),
+html body #ui .customization-panel-ui > .color-panel:not(.hidden) { top: 104px; bottom: 82px; }
