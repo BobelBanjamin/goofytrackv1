@@ -86,8 +86,50 @@
     const left = edge(':scope > .options-panel', 'right', 0), right = edge(':scope > .color-panel', 'left', W);
     window.apexGarageShift = right > left ? ((left + right) / 2 - W / 2) / W : 0;
   }
-  // the tabs only switch classes, and the panels can change size: checked a few times a second (one query outside the garage)
-  setInterval(garageShift, 200);
+  // ---------------------------------------------------------------- the header of every page (2.30)
+  // The design's header: a bar with back as a square arrow, the page's title after a red mark, its tabs, and the
+  // Goofy Coins on the right in a gold pill (apex-theme.css draws it). Here, what the pages do not have: the title, in
+  // the game's language, and the pill (only shown, the shop has its own).
+  const french = () => String(window.apexLanguage || navigator.language || '').toLowerCase().startsWith('fr');
+  function title(bar, after, fr, en) {
+    let t = bar.querySelector(':scope > .apex-header-title');
+    if (!t) {
+      t = document.createElement('span');
+      t.className = 'apex-header-title';
+      after ? after.after(t) : bar.prepend(t);
+    }
+    const text = french() ? fr : en;
+    if (t.textContent !== text) t.textContent = text;
+  }
+  function coins(parent, before) {
+    let pill = parent.querySelector(':scope > .apex-header-gc');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.className = 'apex-header-gc';
+      pill.appendChild(document.createElement('span')).className = 'amount';
+      pill.appendChild(document.createElement('span')).className = 'unit';
+      pill.lastChild.textContent = 'GC';
+      before ? before.before(pill) : parent.appendChild(pill);
+    }
+    const e = window.ApexAccount?.economy;
+    const text = e == null ? '–' : Math.round(e.coins).toLocaleString(french() ? 'fr-FR' : 'en-GB');
+    if (pill.firstChild.textContent !== text) pill.firstChild.textContent = text;
+  }
+  function headers() {
+    const play = document.querySelector('#ui .track-selection-ui > .bar');
+    if (play) {
+      title(play, play.querySelector(':scope > .button'), 'JOUER', 'PLAY');
+      coins(play);
+    }
+    const garage = document.querySelector('#ui .customization-ui > .top');
+    if (garage) coins(garage, garage.querySelector(':scope > .button.right'));
+    const track = document.querySelector('#ui .track-info-ui');
+    if (track) coins(track);
+  }
+
+  // the tabs only switch classes, and the panels can change size: checked a few times a second (a few queries
+  // outside these pages)
+  setInterval(() => { garageShift(); headers(); }, 200);
 
   const watch = new MutationObserver(() => {
     const menu = document.querySelector('#ui .settings-menu-ui');
