@@ -3362,3 +3362,14 @@ html body #ui .menu-ui.loading-screen > .button-bar { display: none; }
 html body #ui .menu-ui.loading-screen > .loading-ui { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 html body #ui .menu-ui.loading-screen > .loading-ui > p { margin: 0; }
 html body #ui .menu-ui.loading-screen > .loading-ui > div { width: 100%; height: 6px; border-radius: 0; }
+
+/* ---------- 21 · editor: the height in a bar at the bottom middle, the pieces' column as a panel with its title,
+   the tools in square buttons (the editor's own layout is kept: its panels open from where they are) ---------- */
+html body #ui .editor-height-selector-ui {
+	left: 50% !important; right: auto !important; bottom: 24px !important; transform: translateX(-50%); height: 56px; padding: 0 8px 0 20px; display: flex; align-items: center; gap: 12px;
+	border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.94); box-shadow: inset 0 0 0 1px var(--apx-line), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+html body #ui .editor-height-selector-ui > p { width: auto; margin: 0; font-family: var(--apx-font-cond); font-size: 20px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; background: none; }
+html body #ui .side > .side-panel { background: rgba(10, 12, 17, 0.94); box-shadow: inset 1px 0 0 var(--apx-line); }
+html body #ui .side > .side-panel > button { border-radius: var(--apx-r-sm); }
+html body #ui .editor-side-toolbar-ui > button, html body #ui .editor-side-toolbar-ui > .accordion { border-radius: var(--apx-r-md); background-color: rgba(10, 12, 17, 0.9); box-shadow: inset 0 0 0 1px var(--apx-line); }

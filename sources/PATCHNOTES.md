@@ -25,6 +25,13 @@ Chaque nouvelle version ajoute son paragraphe en haut de cette liste (le jeu l'a
   - **Garage** : les pièces dans une grille de tuiles à gauche, les couleurs dans un panneau à droite (deux colonnes), la voiture au milieu, les onglets en bas.
   - **Multijoueur** : barre en haut avec le code et Rejoindre, les rooms dans un grand tableau à gauche, le panneau « Héberger une room » à droite ; l'écran pour héberger montre la piste en grand à gauche et les options à droite.
   - **Paramètres** : barre en haut (retour, Réinitialiser, Appliquer), les catégories dans une liste à gauche (un clic y mène, celle à l'écran s'allume), les réglages dans un grand panneau.
+  - **Amis** : l'onglet Amis de la carte du pilote passe en plein écran, la liste des amis à gauche, « Ajouter un ami » à droite.
+  - **Tournois spéciaux** : plein écran, les tournois à gauche, « Comment ça marche » à droite.
+  - **Patch notes** : une grande fenêtre, les versions dans une liste à gauche, les notes de celle choisie à droite avec son titre en grand.
+  - **Room avant la course** : le panneau de la room range ses réglages comme la maquette (format en segments, tours avec − et +, interrupteurs pour les qualifs et le tour de formation, grand bouton Lancer).
+  - **Connexion** (premier lancement) : le logo et « Votre compte GoofyTrack » en grand à gauche, le formulaire dans un panneau à droite.
+  - **Chargement** : le logo en grand au milieu, la barre de chargement plus bas.
+  - **Éditeur** : la hauteur dans une barre en bas au centre, les outils et la colonne des pièces en panneaux sombres.
 - **Nouvel accueil** : le menu devient une liste à gauche (Jouer en grand et rouge, puis Multijoueur, Garage, Boutique, Marché, Éditeur, Paramètres) ; à droite, une colonne avec le tournoi en cours, vos amis en ligne (Rejoindre en un clic) et le lecteur « En écoute ».
 - **Le Marché** (onglet Marché de la Boutique, et sur l'accueil) : vendez vos pièces aux autres joueurs pour des Goofy Coins et achetez les leurs.
   - **Acheter** : filtres par type et rareté, tri, « Seulement ce qui me manque », chaque pièce montrée sur votre voiture ; une annonce ouverte montre son prix moyen sur 30 jours, sa tendance et le vendeur ; l'achat se confirme en deux clics.
