@@ -3208,3 +3208,74 @@ html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .he
 html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .header > .who > .country { display: none !important; }
 html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend) > .body { margin: 0 !important; left: 48px !important; right: 48px !important; }
 html body #ui .apex-account:not(.docked) .panel:has(> .body > .add-friend)::after { display: none !important; }
+
+/* ---------- 14 · tournaments: full screen, a top bar (close, title), the tournaments in a big list on the left and
+   how they work in a panel on the right ---------- */
+html body #ui .apex-tournament > .panel {
+	position: fixed !important; inset: 0 !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important;
+	margin: 0; border-radius: 0; transform: none; background: linear-gradient(rgba(8, 10, 14, 0.94), rgba(8, 10, 14, 0.98)); box-shadow: none;
+}
+html body #ui .apex-tournament > .panel::before { display: none; }
+html body #ui .apex-tournament > .panel > .header {
+	position: absolute; left: 0; right: 0; top: 0; height: 96px; margin: 0; padding: 0 0 0 128px !important; box-sizing: border-box; display: flex; align-items: center;
+	background: rgba(8, 10, 14, 0.96); border-bottom: 1px solid var(--apx-line); box-shadow: none;
+}
+html body #ui .apex-tournament > .panel > .header::before { content: ""; position: absolute; left: 112px; top: 30px; width: 5px; height: 36px; background: var(--apx-accent); }
+html body #ui .apex-tournament > .panel > .header > h2 { font-size: 44px; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; }
+html body #ui .apex-tournament > .panel > .header > .close { position: absolute; left: 48px; right: auto; top: 24px; width: 48px; height: 48px; }
+html body #ui .apex-tournament > .panel > .list {
+	position: absolute; left: 48px; right: 48px; top: 128px; bottom: 48px; max-height: none; margin: 0; padding: 0 560px 0 0; box-sizing: border-box; overflow-y: auto;
+}
+html body #ui .apex-tournament > .panel > .list > h3 { margin: 0 0 14px; padding: 0; font-size: 24px; letter-spacing: 0.1em; color: var(--apx-fg); }
+html body #ui .apex-tournament > .panel > .list > h3:not(:first-of-type) { margin-top: 34px; }
+html body #ui .apex-tournament > .panel > .list > .intro {
+	position: fixed; right: 48px; top: 128px; bottom: 48px; width: 520px; margin: 0; padding: 78px 28px 28px; box-sizing: border-box;
+	border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line);
+}
+html body #ui .apex-tournament > .panel > .list > .intro::before {
+	content: "COMMENT ÇA MARCHE"; position: absolute; left: 28px; top: 28px; padding-left: 14px; box-shadow: inset 4px 0 0 var(--apx-gold, #f7c21a);
+	font-family: var(--apx-font-cond); font-size: 24px; font-weight: 700; letter-spacing: 0.1em; color: var(--apx-fg);
+}
+html body #ui .apex-tournament > .panel > .list > .intro > p { font-size: 17px; line-height: 1.55; margin: 0 0 14px; }
+html body #ui .apex-tournament > .panel > .list > .empty { padding: 60px 20px; border-radius: var(--apx-r-md); background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line); }
+html body #ui .apex-tournament > .panel { box-shadow: none !important; border: 0 !important; }
+html body #ui .apex-tournament > .panel > .list { padding: 0 560px 0 0 !important; }
+html body #ui .apex-tournament > .panel > .header > h2 { font-size: 44px !important; }
+html body #ui .apex-tournament > .panel { background: rgb(9, 11, 15) !important; }
+
+/* ---------- 18 · patch notes: a wide window, the versions in a list on the left (apex-screens.js), the notes of the
+   one picked on the right ---------- */
+html body #ui .apex-notes > .panel.apex-notes-split {
+	width: min(1400px, calc(100vw - 96px)) !important; max-width: none !important; height: calc(100vh - 96px) !important; max-height: none !important;
+	display: block; position: relative; padding: 0; overflow: hidden;
+}
+html body #ui .apex-notes > .panel.apex-notes-split > .header {
+	position: absolute; left: 0; top: 0; width: 340px; height: 96px; padding: 0 28px !important; box-sizing: border-box; background: none; border: 0; box-shadow: none;
+}
+html body #ui .apex-notes > .panel.apex-notes-split > .header > h2 { font-size: 36px; text-transform: uppercase; }
+html body #ui .apex-notes > .panel.apex-notes-split > .header > .close { position: fixed; right: calc((100vw - min(1400px, calc(100vw - 96px))) / 2 + 28px); top: calc(48px + 24px); }
+html body #ui .apex-notes > .panel.apex-notes-split > .apex-notes-nav {
+	position: absolute; left: 0; top: 96px; bottom: 0; width: 340px; overflow-y: auto; border-right: 1px solid var(--apx-line); background: rgba(0, 0, 0, 0.18);
+}
+html body #ui .apex-notes .apex-notes-tab {
+	all: unset; box-sizing: border-box; width: 100%; padding: 14px 28px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; color: rgba(243, 245, 248, 0.6);
+}
+html body #ui .apex-notes .apex-notes-tab > b { font-family: var(--apx-font-cond); font-size: 22px; letter-spacing: 0.04em; }
+html body #ui .apex-notes .apex-notes-tab > span { font-size: 15px; }
+html body #ui .apex-notes .apex-notes-tab:hover { color: var(--apx-fg); background: rgba(255, 255, 255, 0.04); }
+html body #ui .apex-notes .apex-notes-tab.selected { color: var(--apx-fg); background: rgba(255, 255, 255, 0.07); box-shadow: inset 4px 0 0 var(--apx-accent); }
+html body #ui .apex-notes > .panel.apex-notes-split > .list {
+	position: absolute; left: 340px; right: 0; top: 0; bottom: 0; max-height: none; margin: 0; padding: 48px 56px; box-sizing: border-box; overflow-y: auto;
+}
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details:not([open]) { display: none; }
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details { background: none; box-shadow: none; padding: 0; margin: 0; }
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details > summary {
+	pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 0 0 22px; background: none; list-style: none;
+}
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details > summary::-webkit-details-marker { display: none; }
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details > summary > .title { font-family: var(--apx-font-cond); font-size: 52px; font-weight: 700; line-height: 1.02; color: var(--apx-fg); }
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details > summary > .title::first-letter { text-transform: uppercase; }
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details > .body { padding: 0; font-size: 17px; line-height: 1.55; }
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details > .body h4 { font-size: 15px; letter-spacing: 0.16em; margin: 22px 0 10px; color: rgba(243, 245, 248, 0.6); }
+html body #ui .apex-notes > .panel.apex-notes-split { background: rgb(10, 12, 17) !important; }
+html body #ui .apex-notes > .panel.apex-notes-split > .list > details > summary > .version { background: var(--apx-accent); color: #fff; }
