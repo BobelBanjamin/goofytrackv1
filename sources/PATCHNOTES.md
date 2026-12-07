@@ -15,6 +15,14 @@ Chaque nouvelle version ajoute son paragraphe en haut de cette liste (le jeu l'a
 **Mise à jour** : ce qu'il faut faire pour passer à cette version (rebuild, serveur…).
 -->
 
+## V2.29.1 : le lanceur s'ouvre sur Mac
+
+**Corrections**
+- **Le lanceur Mac s'ouvre de nouveau après une mise à jour** : un ZIP fait sur Windows faisait perdre à `GoofyTrack Launcher.command` son droit d'exécution, et macOS refusait alors de l'ouvrir d'un double-clic. Le lanceur le lui rend à chaque mise à jour depuis une release.
+- **Le README explique quoi faire si le lanceur ne s'ouvre pas sur Mac** (depuis macOS 15, le clic droit > Ouvrir ne suffit plus) : ouvrir le Terminal, taper `bash ` puis glisser le fichier ; ou `chmod +x`, et **Réglages Système > Confidentialité et sécurité > Ouvrir quand même**.
+
+**Mise à jour** : rien à faire de spécial ; le jeu ne change pas. Sur Mac, si le lanceur refuse de s'ouvrir, suivez la section « Sur Mac » du README une fois.
+
 ## V2.29 : GoofyTrack tient tout seul
 
 **Nouveautés**
