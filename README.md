@@ -4,7 +4,7 @@ Jeu de course pour Windows et macOS, né de [PolyTrack](https://www.kodub.com) 0
 
 > GoofyTrack part des fichiers de PolyTrack 0.6.3, distribués ici avec l'accord de Kodub ([`sources/game/`](sources/game/)). Ils sont dans le dossier : la première installation ne télécharge que le moteur de l'application (Electron, depuis GitHub). Pas besoin d'installer PolyTrack.
 
-**Version actuelle : 2.29** 
+**Version actuelle : 2.30** 
 Le détail de chaque version est dans les [patch notes](sources/PATCHNOTES.md).
 
 ![Menu principal](sources/docs/menu.jpg)
@@ -18,7 +18,8 @@ Le détail de chaque version est dans les [patch notes](sources/PATCHNOTES.md).
 ![Garage](sources/docs/garage.jpg)
 
 **Interface « Apex »**
-- Interfaces améliorées
+- Interfaces améliorées ; depuis la 2.30, le style « Pit Wall TV » de la maquette Figma sur tous les écrans (polices Barlow, angles nets), un accueil en liste avec une colonne tournoi / amis / musique (`apex-home.js`) et un HUD de course façon télé
+- **Marché** (2.30) : les joueurs se vendent leurs pièces de coffre en Goofy Coins, 5 % de frais ; onglet Marché de la Boutique (`apex-economy.js`, `server/market.js`)
 - Les couleurs, rayons et ombres sont des variables en tête de `apex-theme.css`.
 
 **Graphismes**
@@ -122,7 +123,10 @@ Il ne fait que lancer `sources/update.js` et `sources/build.js` avec Node.js, et
 Il faut internet pour la première installation. Pas besoin de PolyTrack ni de Node.js : si le Mac n'en a pas, le lanceur télécharge sa propre copie de Node.js dans `sources/runtime/`.
 
 1. Téléchargez le code de la dernière release et décompressez-le.
-2. Double-cliquez sur **`GoofyTrack Launcher.command`** : il s'ouvre dans le Terminal et affiche le même menu que le lanceur Windows (Installer, Mettre à jour, Reconstruire, Jouer), à choisir en tapant son numéro. La première fois, macOS peut refuser de l'ouvrir car il vient d'Internet : faites un clic droit dessus > **Ouvrir**, puis confirmez.
+2. Double-cliquez sur **`GoofyTrack Launcher.command`** : il s'ouvre dans le Terminal et affiche le même menu que le lanceur Windows (Installer, Mettre à jour, Reconstruire, Jouer), à choisir en tapant son numéro.
+   - **Rien ne s'ouvre, ou macOS dit que vous n'avez pas l'autorisation / qu'il ne peut pas vérifier le fichier** (fréquent avec un ZIP fait sur Windows, et depuis macOS 15 le clic droit > Ouvrir ne suffit plus) : ouvrez l'app **Terminal**, tapez `bash ` (avec l'espace), glissez `GoofyTrack Launcher.command` dans la fenêtre, puis appuyez sur Entrée. Le menu s'ouvre de la même façon.
+   - Pour que le double-clic remarche ensuite, une fois dans le Terminal : `chmod +x ` puis glissez le fichier, Entrée. Si macOS bloque encore le double-clic, allez dans **Réglages Système > Confidentialité et sécurité** et cliquez **Ouvrir quand même** en bas de la page.
+   - Le plus simple reste de cloner le dépôt avec git (`git clone https://github.com/galmichedany7-jpg/goofytrackv1.git GoofyTrack`) : le lanceur y garde ses droits.
 3. **Installer** télécharge le moteur de l'application (Electron) et construit le jeu.
 4. **Jouer** ouvre `GoofyTrack.app`, qui est dans le dossier GoofyTrack. Vous pouvez aussi l'ouvrir vous-même ou la mettre dans le Dock.
 

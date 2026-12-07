@@ -15,6 +15,42 @@ Chaque nouvelle version ajoute son paragraphe en haut de cette liste (le jeu l'a
 **Mise à jour** : ce qu'il faut faire pour passer à cette version (rebuild, serveur…).
 -->
 
+## V2.30 : la nouvelle interface et le Marché
+
+**Nouveautés**
+- **Nouvelle interface « Pit Wall TV »** sur tous les écrans, d'après la maquette Figma : polices Barlow et Barlow Condensed, panneaux sombres à angles nets, titres en capitales avec un repère rouge, choix sélectionnés en blanc, chiffres façon télé F1. Accueil, sélection des pistes, page d'une piste et classement, paramètres, multijoueur et liste des rooms, garage, boutique, carte du pilote, patch notes, classements des joueurs, tournois spéciaux, stratégie d'endurance, fenêtres et messages.
+- **Les écrans reprennent la mise en page de la maquette**, pas seulement ses couleurs :
+  - **Sélection des pistes** : barre en haut (retour, onglets, recherche), la piste de la semaine dans une colonne à gauche, les pistes en grille de cartes avec leur carte en grand.
+  - **Page d'une piste** : grande zone à gauche, classement à droite.
+  - **Garage** : les pièces dans une grille de tuiles à gauche, les couleurs dans un panneau à droite (deux colonnes), la voiture au milieu, les onglets en bas.
+  - **Multijoueur** : barre en haut avec le code et Rejoindre, les rooms dans un grand tableau à gauche, le panneau « Héberger une room » à droite ; l'écran pour héberger montre la piste en grand à gauche et les options à droite.
+  - **Paramètres** : barre en haut (retour, Réinitialiser, Appliquer), les catégories dans une liste à gauche (un clic y mène, celle à l'écran s'allume), les réglages dans un grand panneau.
+  - **Amis** : l'onglet Amis de la carte du pilote passe en plein écran, la liste des amis à gauche, « Ajouter un ami » à droite.
+  - **Tournois spéciaux** : plein écran, les tournois à gauche, « Comment ça marche » à droite.
+  - **Patch notes** : une grande fenêtre, les versions dans une liste à gauche, les notes de celle choisie à droite avec son titre en grand.
+  - **Room avant la course** : le panneau de la room range ses réglages comme la maquette (format en segments, tours avec − et +, interrupteurs pour les qualifs et le tour de formation, grand bouton Lancer).
+  - **Connexion** (premier lancement) : le logo et « Votre compte GoofyTrack » en grand à gauche, le formulaire dans un panneau à droite.
+  - **Chargement** : le logo en grand au milieu, la barre de chargement plus bas.
+  - **Éditeur** : la hauteur dans une barre en bas au centre, les outils et la colonne des pièces en panneaux sombres.
+- **Nouvel accueil** : le menu devient une liste à gauche (Jouer en grand et rouge, puis Multijoueur, Garage, Boutique, Marché, Éditeur, Paramètres) ; à droite, une colonne avec le tournoi en cours, vos amis en ligne (Rejoindre en un clic) et le lecteur « En écoute ».
+- **Le Marché** (onglet Marché de la Boutique, et sur l'accueil) : vendez vos pièces aux autres joueurs pour des Goofy Coins et achetez les leurs.
+  - **Acheter** : filtres par type et rareté, tri, « Seulement ce qui me manque », chaque pièce montrée sur votre voiture ; une annonce ouverte montre son prix moyen sur 30 jours, sa tendance et le vendeur ; l'achat se confirme en deux clics.
+  - **Vendre** : un doublon ou une pièce du garage, au prix conseillé (Rapide, Conseillé, Patient), pour 24 h, 3 ou 7 jours ; « Tu reçois » affiche le montant après les frais.
+  - **Mes annonces** : les ventes en cours (à retirer quand vous voulez, la pièce revient) et l'historique.
+  - Règles : seules les pièces des coffres se vendent (ni communes, ni Icônes, ni récompenses) ; de 50 à 20 000 GC ; 10 annonces au plus ; 5 % de frais pour le vendeur, qui quittent le jeu. Tout se paie en GC, jamais en argent réel.
+- **La carte du pilote** devient une grande carte : votre voiture en grand devant les stands de Monaco, votre nom en très gros, les statistiques sur quatre colonnes.
+- **Le HUD de course façon télé** : grand chrono souligné de rouge, record et écart à côté, vitesse en gros avec le rapport engagé dans sa case et un **compte-tours** de 12 voyants (vert, jaune, rouge), écart en direct dans une case verte ou rouge, classement de la room en colonne de télé (votre ligne en blanc, meilleur tour en violet).
+
+**Mise à jour** : mise à jour par le lanceur (le jeu se reconstruit), et **redéploiement du serveur sur Render** : le Marché est sur le serveur (`server/market.js`) ; sans lui, l'onglet Marché dit que le serveur doit être mis à jour. Les polices viennent de Google Fonts au lancement ; hors ligne, le jeu garde celles du système.
+
+## V2.29.1 : le lanceur s'ouvre sur Mac
+
+**Corrections**
+- **Le lanceur Mac s'ouvre de nouveau après une mise à jour** : un ZIP fait sur Windows faisait perdre à `GoofyTrack Launcher.command` son droit d'exécution, et macOS refusait alors de l'ouvrir d'un double-clic. Le lanceur le lui rend à chaque mise à jour depuis une release.
+- **Le README explique quoi faire si le lanceur ne s'ouvre pas sur Mac** (depuis macOS 15, le clic droit > Ouvrir ne suffit plus) : ouvrir le Terminal, taper `bash ` puis glisser le fichier ; ou `chmod +x`, et **Réglages Système > Confidentialité et sécurité > Ouvrir quand même**.
+
+**Mise à jour** : rien à faire de spécial ; le jeu ne change pas. Sur Mac, si le lanceur refuse de s'ouvrir, suivez la section « Sur Mac » du README une fois.
+
 ## V2.29 : GoofyTrack tient tout seul
 
 **Nouveautés**

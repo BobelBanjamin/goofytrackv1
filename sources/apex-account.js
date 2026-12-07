@@ -279,7 +279,7 @@
     catch (e) { throw new HttpError(0, tr('Serveur injoignable (pas d\'internet ?).', 'Server unreachable (no internet?).')); }
     const out = await res.json().catch(() => ({}));
     if (res.status === 409 && out.version != null) return { conflict: true, ...out };
-    if (!res.ok) throw new HttpError(res.status, messageOf(res.status, out.error));
+    if (!res.ok) { const err = new HttpError(res.status, messageOf(res.status, out.error)); err.code = out.error; throw err; }
     return out;
   }
   function messageOf(status, error) {
@@ -3115,6 +3115,10 @@
     get economy() { return account?.eco ?? null; },
     get inventory() { return Array.isArray(account?.eco?.inv) ? account.eco.inv : null; },
     economyCall,
+    // the friends and where they are (apex-home.js, 2.30): { friends: [{ id, nickname, online, state, room... }] } or null
+    friends: () => (account ? call('GET', '/account/friends', null, account.session).catch(() => null) : Promise.resolve(null)),
+    joinRoom: code => joinRoom(code),
+    openFriends,
     carImage,                                // a car style drawn from a point of view (apex-economy.js)
     // a creator gives coins to a player by number, or takes some (from the console: ApexAccount.giveCoins(42, 500))
     giveCoins: (id, coins) => economyCall('POST', '/account/coins', { id, coins }),

@@ -394,7 +394,12 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
     else e.coins = Math.max(0, e.coins + coins);
   }
 
-  return { ecoOf, state, news, login, badges, finish, record, tournament, race, chest, bundle, scrap, craft, starter, isItem, give, gift, items: () => catalogue.length };
+  // the Marché (market.js): the items a crate can give are the ones traded
+  const item = id => items.get(id) ?? null;
+  const tradable = id => { const i = items.get(id); return i != null && !i.unlock && !i.reward && ODDS[i.rarity] != null; };
+  const pay = (a, coins, reason, more) => credit(a, coins, reason, more);
+
+  return { ecoOf, state, news, login, badges, finish, record, tournament, race, chest, bundle, scrap, craft, starter, isItem, give, gift, items: () => catalogue.length, item, tradable, owns, pay };
 }
 
 module.exports = { createEconomy };

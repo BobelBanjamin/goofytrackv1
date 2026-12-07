@@ -101,6 +101,8 @@ async function updateFromRelease() {
       fs.renameSync(LAUNCHER, LAUNCHER + '.old');
     }
     fs.cpSync(path.join(out, root), ROOT, { recursive: true, force: true });
+    // a ZIP made on Windows loses the launcher's execute bit, and macOS then refuses to open it by a double-click
+    if (MAC) try { fs.chmodSync(path.join(ROOT, 'GoofyTrack Launcher.command'), 0o755); } catch { /* not there */ }
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }

@@ -106,6 +106,7 @@
       case 'race': return tr(`Course : P${n.place} sur ${n.grid}`, `Race: P${n.place} of ${n.grid}`);
       case 'tournament': return tr(`Tournoi ${n.track || ''} : P${n.place}` + (n.secret ? ' · coffre secret !' : ''), `Tournament ${n.track || ''}: P${n.place}` + (n.secret ? ' · secret crate!' : ''));
       case 'gift': return tr('Cadeau de l\'équipe GoofyTrack', 'A gift from the GoofyTrack team');
+      case 'sale': return tr(`Vendu au Marché : ${itemOf(n.item)?.name ?? n.item}`, `Sold on the Market: ${itemOf(n.item)?.name ?? n.item}`);
       default: return '';
     }
   }
@@ -297,7 +298,7 @@
     const tabs = el(page, 'div', 'tabs');
     if (tab === 'craft' && !making(e)) tab = 'crates';
     const ready = scrapReady(e);
-    for (const [id, label] of [['crates', tr('Coffres', 'Crates')], ['scrap', tr('Recyclage', 'Recycling') + (ready ? ` · ${ready}` : '')], ...(making(e) ? [['craft', tr('Fabrication', 'Making')]] : []), ['earn', tr('Gagner des GoofyCoins', 'Earning GoofyCoins')]]) {
+    for (const [id, label] of [['crates', tr('Coffres', 'Crates')], ['market', tr('Marché', 'Market')], ['scrap', tr('Recyclage', 'Recycling') + (ready ? ` · ${ready}` : '')], ...(making(e) ? [['craft', tr('Fabrication', 'Making')]] : []), ['earn', tr('Gagner des GoofyCoins', 'Earning GoofyCoins')]]) {
       const b = el(tabs, 'button', id === tab ? 'on' : null, label);
       b.addEventListener('click', () => { tab = id; render(); });
     }
@@ -308,6 +309,7 @@
     } else if (e == null) {
       el(body, 'div', 'message', tr('Le serveur GoofyTrack ne répond pas encore : réessayez dans un instant.', 'The GoofyTrack server is not answering yet: try again in a moment.'));
     } else if (tab === 'crates') renderCrates(body, e);
+    else if (tab === 'market') renderMarket(body, e);
     else if (tab === 'craft') renderCraft(body, e);
     else if (tab === 'scrap') renderScrap(body, e);
     else renderEarn(body, e);
@@ -852,6 +854,297 @@
     }
   }
 
+  // ---------------------------------------------------------------- the Marché (2.30)
+  // The players sell each other the crates' items for GC (server/market.js): an item put on sale leaves its seller
+  // until it is bought, taken back or runs out; a sale pays the price less the fee. Three views: Buy (the listings,
+  // filtered, and one listing open with its price over 30 days), Sell (a copy or an item of the garage, priced from
+  // what it sold for), Mine (the listings running, the sales and purchases).
+  const MARKET_DEFAULT = { rare: 150, veryRare: 350, epic: 700, legendary: 1400, mythic: 3000 };   // a price when none sold yet
+  const mk = { data: null, loading: false, error: null, view: 'buy', kind: null, rarity: null, missing: false, sort: 'new',
+    open: null, sell: null, price: null, days: 3, asking: null, busy: false };
+  async function marketLoad() {
+    if (mk.loading) return;
+    mk.loading = true;
+    try { mk.data = await window.ApexAccount.economyCall('GET', '/account/market'); mk.error = null; }
+    catch (err) { mk.error = err?.status === 404 ? tr('Le serveur GoofyTrack n\'a pas encore le Marché : il doit être mis à jour.', 'The GoofyTrack server has no Market yet: it needs an update.') : (err?.message || tr('Le serveur ne répond pas.', 'The server is not answering.')); }
+    mk.loading = false;
+    if (tab === 'market') render();
+  }
+  async function marketPost(body) {
+    if (mk.busy) return null;
+    mk.busy = true;
+    render();
+    let out = null;
+    try {
+      out = await window.ApexAccount.economyCall('POST', '/account/market', body);
+      mk.data = out;
+      await window.ApexAccount.economyCall('GET', '/account/economy').catch(() => {});   // the balance and the items, up to date
+    } catch (err) {
+      const reason = { 'bad price': tr('Prix hors limites.', 'Price out of bounds.'), 'too many listings': tr('Tu as déjà le maximum d\'annonces.', 'You already have the most listings.'),
+        gone: tr('Cette annonce n\'est plus là : quelqu\'un l\'a achetée.', 'This listing is gone: someone bought it.'), 'your own': tr('C\'est ton annonce.', 'That is your listing.'),
+        'not yours': tr('Tu n\'as plus cette pièce.', 'You no longer have this item.'), 'not tradable': tr('Cette pièce ne se vend pas.', 'This item cannot be sold.'),
+        'not enough': tr('Pas assez de GC.', 'Not enough GC.') }[err?.code];
+      ApexAlertSafe(reason || err?.message || tr('Erreur du serveur', 'Server error'));
+      marketLoad();
+    }
+    mk.busy = false;
+    render();
+    return out;
+  }
+  const ApexAlertSafe = (title, text = '') => (window.ApexAlert ? window.ApexAlert({ kind: 'coins', title, text }) : console.warn(title));
+  const ago = t => {
+    const m = Math.max(1, Math.round((Date.now() - t) / 60000));
+    return m < 60 ? tr(`il y a ${m} min`, `${m} min ago`) : m < 1440 ? tr(`il y a ${Math.round(m / 60)} h`, `${Math.round(m / 60)} h ago`) : tr(`il y a ${Math.round(m / 1440)} j`, `${Math.round(m / 1440)} d ago`);
+  };
+  const left = t => {
+    const h = Math.max(0, Math.round((t - Date.now()) / 3600000));
+    return h < 48 ? tr(`${h} h restantes`, `${h} h left`) : tr(`${Math.round(h / 24)} j restants`, `${Math.round(h / 24)} d left`);
+  };
+  const trendText = (s) => (s == null || !s.count ? null : (s.trend > 0 ? '+' : s.trend < 0 ? '−' : '') + Math.abs(s.trend) + ' %');
+  const suggested = id => { const s = mk.data?.stats?.[id], i = itemOf(id); return s?.avg ?? MARKET_DEFAULT[i?.rarity] ?? 200; };
+  const owned = (e, id) => itemOf(id)?.rarity === 'common' || (e.inv || []).includes(id);
+  function priceTag(parent, price, big = false) {
+    const p = el(parent, 'div', 'price' + (big ? ' big' : ''));
+    el(p, 'span', 'gc-coin', '🪙');
+    el(p, 'span', 'n', number(price));
+    el(p, 'span', 'u', 'GC');
+    return p;
+  }
+  function itemHead(parent, id) {
+    const i = itemOf(id);
+    const head = el(parent, 'div', 'item-head');
+    const tag = el(head, 'span', 'rarity-tag', `${rarityName(i?.rarity).toUpperCase()} · ${(KINDS[i?.kind]?.() ?? '').toUpperCase()}`);
+    tag.style.setProperty('--rarity', rarityOf(i?.rarity).color);
+    el(head, 'div', 'name', i?.name ?? id);
+    return head;
+  }
+
+  function renderMarket(body, e) {
+    if (mk.data == null && !mk.loading && mk.error == null) marketLoad();
+    const m = el(body, 'div', 'market');
+    const sub = el(m, 'div', 'market-tabs');
+    for (const [id, label] of [['buy', tr('Acheter', 'Buy')], ['sell', tr('Vendre', 'Sell')], ['mine', tr('Mes annonces', 'My listings') + (mk.data?.mine?.list?.length ? ` · ${mk.data.mine.list.length}` : '')]]) {
+      const b = el(sub, 'button', id === mk.view ? 'on' : null, label);
+      b.addEventListener('click', () => { mk.view = id; mk.open = null; mk.asking = null; render(); });
+    }
+    if (mk.error) { el(m, 'div', 'message', mk.error); return; }
+    if (mk.data == null) { el(m, 'div', 'message', tr('Chargement du Marché…', 'Loading the Market…')); return; }
+    if (mk.view === 'buy') (mk.open ? renderListing : renderBrowse)(m, e);
+    else if (mk.view === 'sell') renderSell(m, e);
+    else renderMine(m, e);
+  }
+
+  function renderBrowse(m, e) {
+    const wrap = el(m, 'div', 'browse');
+    const side = el(wrap, 'aside', 'filters');
+    el(side, 'div', 'label', tr('TYPE', 'TYPE'));
+    const kinds = el(side, 'div', 'chips');
+    for (const [k, label] of [[null, tr('Tout', 'All')], ...Object.entries(KINDS).map(([k, f]) => [k, f()])]) {
+      const b = el(kinds, 'button', 'chip' + (mk.kind === k ? ' on' : ''), label);
+      b.addEventListener('click', () => { mk.kind = k; render(); });
+    }
+    el(side, 'div', 'label', tr('RARETÉ', 'RARITY'));
+    const rars = el(side, 'div', 'chips');
+    for (const r of [null, ...RANKS.slice(1)]) {
+      const b = el(rars, 'button', 'chip' + (mk.rarity === r ? ' on' : ''), r ? rarityName(r) : tr('Toutes', 'All'));
+      if (r) b.style.setProperty('--rarity', rarityOf(r).color);
+      b.addEventListener('click', () => { mk.rarity = r; render(); });
+    }
+    const miss = el(side, 'label', 'toggle-row');
+    const cb = el(miss, 'input'); cb.type = 'checkbox'; cb.checked = mk.missing;
+    cb.addEventListener('change', () => { mk.missing = cb.checked; render(); });
+    el(miss, 'span', null, tr('Seulement ce qui me manque', 'Only what I miss'));
+    // trends of the day: the items sold most, with their average and trend
+    const hot = Object.entries(mk.data.stats || {}).sort((a, b) => b[1].count - a[1].count).slice(0, 5);
+    if (hot.length) {
+      el(side, 'div', 'label', tr('TENDANCES', 'TRENDS'));
+      const box = el(side, 'div', 'trends');
+      for (const [id, s] of hot) {
+        const r = el(box, 'div', 'trend');
+        r.style.setProperty('--rarity', rarityOf(itemOf(id)?.rarity).color);
+        el(r, 'span', 'n', itemOf(id)?.name ?? id);
+        el(r, 'span', 'v', number(s.avg));
+        el(r, 'span', 't ' + (s.trend > 0 ? 'up' : s.trend < 0 ? 'down' : ''), trendText(s));
+      }
+    }
+    const main = el(wrap, 'div', 'listings');
+    const bar = el(main, 'div', 'bar');
+    let list = mk.data.listings.filter(l => (!mk.kind || itemOf(l.item)?.kind === mk.kind) && (!mk.rarity || l.rarity === mk.rarity) && (!mk.missing || !owned(e, l.item)));
+    const rank = r => RANKS.indexOf(r);
+    list = list.sort(mk.sort === 'up' ? (a, b) => a.price - b.price : mk.sort === 'down' ? (a, b) => b.price - a.price : mk.sort === 'rarity' ? (a, b) => rank(b.rarity) - rank(a.rarity) : (a, b) => b.created - a.created);
+    el(bar, 'span', 'count', tr(`${list.length} ${plural(list.length, 'annonce', 'annonces')}`, `${list.length} ${plural(list.length, 'listing', 'listings')}`));
+    const sorts = el(bar, 'div', 'seg');
+    for (const [id, label] of [['new', tr('Récentes', 'Newest')], ['up', tr('Prix croissant', 'Price: low')], ['down', tr('Prix décroissant', 'Price: high')], ['rarity', tr('Rareté', 'Rarity')]]) {
+      const b = el(sorts, 'button', mk.sort === id ? 'on' : null, label);
+      b.addEventListener('click', () => { mk.sort = id; render(); });
+    }
+    if (!list.length) { el(main, 'div', 'message', mk.data.listings.length ? tr('Aucune annonce avec ces filtres.', 'No listing with these filters.') : tr('Personne ne vend encore rien. Sois le premier : onglet Vendre.', 'Nobody sells anything yet. Be the first: Sell tab.')); return; }
+    const grid = el(main, 'div', 'grid');
+    for (const l of list) {
+      const i = itemOf(l.item), s = mk.data.stats?.[l.item];
+      const card = el(grid, 'button', 'listing');
+      card.style.setProperty('--rarity', rarityOf(l.rarity).color);
+      const art = el(card, 'div', 'art');
+      itemPicture(art, i?.kind, i?.index, true);
+      el(art, 'span', 'rarity-tag', rarityName(l.rarity).toUpperCase());
+      el(card, 'div', 'kind', (KINDS[i?.kind]?.() ?? '').toUpperCase());
+      el(card, 'div', 'name', i?.name ?? l.item);
+      const row = el(card, 'div', 'row');
+      priceTag(row, l.price);
+      const t = trendText(s);
+      if (t) el(row, 'span', 't ' + (s.trend > 0 ? 'up' : s.trend < 0 ? 'down' : ''), t);
+      const who = el(card, 'div', 'who');
+      el(who, 'span', 'seller', l.seller.name);
+      el(who, 'span', 'when', ago(l.created));
+      card.addEventListener('click', () => { mk.open = l.id; mk.asking = null; render(); });
+    }
+  }
+
+  // the price over 30 days, as a line
+  function chart(parent, s) {
+    const days = (s?.days || []).map((v, i) => [i, v]).filter(([, v]) => v != null);
+    const W = 640, H = 150;
+    const box = el(parent, 'div', 'chart');
+    if (days.length < 2) { el(box, 'div', 'empty', days.length ? tr('Une seule vente pour l\'instant.', 'Only one sale so far.') : tr('Pas encore de vente de cette pièce.', 'No sale of this item yet.')); return; }
+    const vals = days.map(d => d[1]), min = Math.min(...vals) * 0.95, max = Math.max(...vals) * 1.05;
+    const pts = days.map(([i, v]) => [Math.round(i / 29 * W), Math.round(H - (v - min) / (max - min || 1) * H)]);
+    const line = pts.map(([x, y], k) => (k ? 'L' : 'M') + x + ' ' + y).join(' ');
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${tr('Prix moyen sur 30 jours', 'Average price over 30 days')}"><path d="${line} L ${pts[pts.length - 1][0]} ${H} L ${pts[0][0]} ${H} Z" class="area"/><path d="${line}" class="line"/></svg>`;
+  }
+
+  function renderListing(m, e) {
+    const l = mk.data.listings.find(x => x.id === mk.open);
+    if (l == null) { mk.open = null; renderBrowse(m, e); return; }
+    const i = itemOf(l.item), s = mk.data.stats?.[l.item];
+    const back = el(m, 'button', 'button back-link', '← ' + tr('Toutes les annonces', 'All listings'));
+    back.addEventListener('click', () => { mk.open = null; render(); });
+    const wrap = el(m, 'div', 'detail');
+    wrap.style.setProperty('--rarity', rarityOf(l.rarity).color);
+    const stage = el(wrap, 'div', 'stage');
+    itemPicture(stage, i?.kind, i?.index);
+    itemHead(stage, l.item);
+    const stats = el(wrap, 'div', 'side');
+    const buy = el(stats, 'div', 'panel');
+    el(buy, 'div', 'label', tr('PRIX', 'PRICE'));
+    priceTag(buy, l.price, true);
+    const after = e.coins - l.price;
+    el(buy, 'div', 'note', s?.avg ? tr(`Prix moyen sur 30 jours : ${number(s.avg)} GC.`, `30-day average: ${number(s.avg)} GC.`) : tr('Première vente de cette pièce.', 'First sale of this item.'));
+    el(buy, 'div', 'note', after >= 0 ? tr(`Il te restera ${number(after)} GC.`, `You will have ${number(after)} GC left.`) : tr(`Il te manque ${number(-after)} GC.`, `You are ${number(-after)} GC short.`));
+    const asking = mk.asking === l.id;
+    const b = el(buy, 'button', 'button buy' + (asking ? ' asking' : ''), mk.busy ? '…' : asking ? tr(`Confirmer · ${number(l.price)} GC`, `Confirm · ${number(l.price)} GC`) : tr('ACHETER', 'BUY'));
+    b.disabled = after < 0 || mk.busy;
+    b.addEventListener('click', async () => {
+      if (!asking) { mk.asking = l.id; render(); return; }
+      const out = await marketPost({ action: 'buy', listing: l.id });
+      if (out?.bought) { mk.open = null; mk.asking = null; ApexAlertSafe(tr('Pièce achetée', 'Item bought'), tr(`${itemOf(out.bought.item)?.name ?? ''} · dans ton garage`, `${itemOf(out.bought.item)?.name ?? ''} · in your garage`)); render(); }
+    });
+    const seller = el(stats, 'div', 'panel');
+    el(seller, 'div', 'label', tr('VENDEUR', 'SELLER'));
+    el(seller, 'div', 'seller-name', l.seller.name);
+    el(seller, 'div', 'note', tr(`Joueur #${String(l.seller.id).padStart(4, '0')} · en vente ${ago(l.created).replace(/^il y a /, 'depuis ')} · ${left(l.expires)}`, `Player #${String(l.seller.id).padStart(4, '0')} · listed ${ago(l.created)} · ${left(l.expires)}`));
+    const priceBox = el(wrap, 'div', 'panel wide');
+    const head = el(priceBox, 'div', 'label', tr('PRIX MOYEN · 30 JOURS', 'AVERAGE PRICE · 30 DAYS'));
+    if (s?.count) el(head, 'span', 't ' + (s.trend > 0 ? 'up' : s.trend < 0 ? 'down' : ''), ' ' + trendText(s));
+    chart(priceBox, s);
+  }
+
+  function renderSell(m, e) {
+    const rules = mk.data.rules;
+    const items = [...Object.entries(e.dups || {}).filter(([, n]) => n > 0).map(([id, n]) => ({ id, copies: n })), ...(e.inv || []).filter(id => !e.dups?.[id]).map(id => ({ id, copies: 0 }))]
+      .filter(x => { const i = itemOf(x.id); return i && i.rarity !== 'common' && !i.unlock && !i.reward; })
+      .sort((a, b) => RANKS.indexOf(itemOf(b.id).rarity) - RANKS.indexOf(itemOf(a.id).rarity));
+    if (!items.length) { el(m, 'div', 'message', tr('Rien à vendre pour l\'instant : les pièces des coffres et leurs doublons se vendent ici.', 'Nothing to sell yet: the crates\' items and their copies are sold here.')); return; }
+    if (mk.sell == null || !items.some(x => x.id === mk.sell)) { mk.sell = items[0].id; mk.price = null; }
+    if (mk.price == null) mk.price = Math.max(rules.minPrice, Math.min(rules.maxPrice, Math.round(suggested(mk.sell) / 50) * 50));
+    const pick = items.find(x => x.id === mk.sell), i = itemOf(mk.sell);
+    const wrap = el(m, 'div', 'sell');
+    wrap.style.setProperty('--rarity', rarityOf(i.rarity).color);
+    const stage = el(wrap, 'div', 'stage');
+    itemPicture(stage, i.kind, i.index);
+    itemHead(stage, mk.sell);
+    el(stage, 'div', 'note', pick.copies ? tr(`Doublon × ${pick.copies} · ta voiture garde la sienne`, `Copy × ${pick.copies} · your car keeps its own`) : tr('Pièce de ton garage : elle le quitte pendant la vente', 'Item of your garage: it leaves it while on sale'));
+    const strip = el(stage, 'div', 'strip');
+    for (const x of items) {
+      const xi = itemOf(x.id), t = el(strip, 'button', 'mini' + (x.id === mk.sell ? ' on' : ''));
+      t.style.setProperty('--rarity', rarityOf(xi.rarity).color);
+      itemPicture(t, xi.kind, xi.index, true);
+      el(t, 'span', 'n', xi.name);
+      el(t, 'span', 'c', x.copies ? `× ${x.copies}` : tr('garage', 'garage'));
+      t.addEventListener('click', () => { mk.sell = x.id; mk.price = null; render(); });
+    }
+    const side = el(wrap, 'div', 'side panel');
+    el(side, 'div', 'label', tr('TON PRIX', 'YOUR PRICE'));
+    const row = el(side, 'div', 'stepper');
+    const step = d => () => { mk.price = Math.max(rules.minPrice, Math.min(rules.maxPrice, mk.price + d)); render(); };
+    const minus = el(row, 'button', 'round', '−'); minus.setAttribute('aria-label', tr('Baisser de 100 GC', '100 GC less')); minus.addEventListener('click', step(-100));
+    const input = el(row, 'input', 'amount'); input.type = 'number'; input.min = rules.minPrice; input.max = rules.maxPrice; input.step = 50; input.value = mk.price;
+    input.setAttribute('aria-label', tr('Prix de vente en GC', 'Sale price in GC'));
+    input.addEventListener('change', () => { const v = Math.round(Number(input.value)); mk.price = Math.max(rules.minPrice, Math.min(rules.maxPrice, Number.isFinite(v) ? v : mk.price)); render(); });
+    el(row, 'span', 'u', 'GC');
+    const plus = el(row, 'button', 'round', '+'); plus.setAttribute('aria-label', tr('Monter de 100 GC', '100 GC more')); plus.addEventListener('click', step(100));
+    const sug = suggested(mk.sell), quick = el(side, 'div', 'quick');
+    for (const [label, v] of [[tr('RAPIDE', 'QUICK'), sug * 0.9], [tr('CONSEILLÉ', 'SUGGESTED'), sug], [tr('PATIENT', 'PATIENT'), sug * 1.15]]) {
+      const p = Math.max(rules.minPrice, Math.min(rules.maxPrice, Math.round(v / 50) * 50));
+      const b = el(quick, 'button', p === mk.price ? 'on' : null);
+      el(b, 'span', 'l', label); el(b, 'span', 'v', number(p));
+      b.addEventListener('click', () => { mk.price = p; render(); });
+    }
+    const st = mk.data.stats?.[mk.sell];
+    el(side, 'div', 'note center', st?.count ? tr(`Vendue ${st.count} fois ce mois, autour de ${number(st.avg)} GC.`, `Sold ${st.count} times this month, around ${number(st.avg)} GC.`) : tr('Jamais vendue encore : le prix conseillé suit sa rareté.', 'Never sold yet: the suggested price follows its rarity.'));
+    el(side, 'div', 'label', tr('EN VENTE PENDANT', 'ON SALE FOR'));
+    const seg = el(side, 'div', 'seg');
+    for (const d of rules.days) {
+      const b = el(seg, 'button', d === mk.days ? 'on' : null, d === 1 ? '24 h' : tr(`${d} jours`, `${d} days`));
+      b.addEventListener('click', () => { mk.days = d; render(); });
+    }
+    const net = mk.price - Math.floor(mk.price * rules.fee / 100);
+    const get = el(side, 'div', 'receive');
+    const words = el(get, 'div');
+    el(words, 'div', 'a', tr('Tu reçois', 'You get'));
+    el(words, 'div', 'b', tr(`après ${rules.fee} % de frais`, `after the ${rules.fee} % fee`));
+    priceTag(get, net, true);
+    const full = (mk.data.mine?.list?.length || 0) >= rules.maxListings;
+    const go = el(side, 'button', 'button buy', mk.busy ? '…' : full ? tr(`${rules.maxListings} annonces au plus`, `${rules.maxListings} listings at most`) : tr('METTRE EN VENTE', 'PUT ON SALE'));
+    go.disabled = mk.busy || full;
+    go.addEventListener('click', async () => {
+      const out = await marketPost({ action: 'list', item: mk.sell, price: mk.price, days: mk.days });
+      if (out) { ApexAlertSafe(tr('En vente', 'On sale'), tr(`${i.name} · ${number(mk.price)} GC`, `${i.name} · ${number(mk.price)} GC`)); mk.view = 'mine'; mk.sell = null; mk.price = null; render(); }
+    });
+    el(side, 'div', 'note center', tr('Annulable tant que personne n\'a acheté · payé en GC uniquement', 'Can be cancelled until someone buys · GC only'));
+  }
+
+  function renderMine(m, e) {
+    const mine = mk.data.mine;
+    const wrap = el(m, 'div', 'mine');
+    const lists = el(wrap, 'div', 'panel');
+    el(lists, 'div', 'label', tr(`EN VENTE · ${mine.list.length} / ${mk.data.rules.maxListings}`, `ON SALE · ${mine.list.length} / ${mk.data.rules.maxListings}`));
+    if (!mine.list.length) el(lists, 'div', 'note', tr('Aucune annonce en cours.', 'No listing running.'));
+    for (const l of mine.list) {
+      const i = itemOf(l.item), r = el(lists, 'div', 'line');
+      r.style.setProperty('--rarity', rarityOf(i?.rarity).color);
+      itemPicture(r, i?.kind, i?.index, true);
+      const w = el(r, 'div', 'words');
+      el(w, 'div', 'n', i?.name ?? l.item);
+      el(w, 'div', 'note', `${rarityName(i?.rarity)} · ${left(l.expires)}`);
+      priceTag(r, l.price);
+      const c = el(r, 'button', 'button', tr('Retirer', 'Take back'));
+      c.disabled = mk.busy;
+      c.addEventListener('click', () => marketPost({ action: 'cancel', listing: l.id }));
+    }
+    const hist = el(wrap, 'div', 'panel');
+    el(hist, 'div', 'label', tr('HISTORIQUE', 'HISTORY'));
+    const all = [...mine.sold.map(s => ({ ...s, sold: true })), ...mine.bought.map(s => ({ ...s, sold: false }))].sort((a, b) => b.time - a.time).slice(0, 12);
+    if (!all.length) el(hist, 'div', 'note', tr('Pas encore de vente ni d\'achat.', 'No sale or purchase yet.'));
+    for (const s of all) {
+      const i = itemOf(s.item), r = el(hist, 'div', 'line small');
+      r.style.setProperty('--rarity', rarityOf(i?.rarity).color);
+      const w = el(r, 'div', 'words');
+      el(w, 'div', 'n', i?.name ?? s.item);
+      el(w, 'div', 'note', (s.sold ? tr('Vendu', 'Sold') : tr('Acheté', 'Bought')) + ' · ' + ago(s.time));
+      el(r, 'span', 'gc ' + (s.sold ? 'up' : 'down'), (s.sold ? '+' : '−') + number(s.sold ? s.price - Math.floor(s.price * mk.data.rules.fee / 100) : s.price) + ' GC');
+    }
+  }
+
   function renderEarn(body, e) {
     const r = e.rules || {};
     const rows = [
@@ -1137,6 +1430,122 @@
 @media (max-width: 1000px) { #ui .apex-shop .crates { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 620px) { #ui .apex-shop .crates { grid-template-columns: 1fr; } }
 @media (max-width: 820px) { #ui .apex-shop .top .sub { display: none; } }
+
+/* the Marché (2.30) */
+#ui .apex-shop .market { display: flex; flex-direction: column; gap: 14px; --cond: var(--apx-font-cond, var(--apx-font, sans-serif)); }
+#ui .apex-shop .market .label { font-family: var(--cond); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.66)); }
+#ui .apex-shop .market .note { margin: 4px 0 0; }
+#ui .apex-shop .market .note.center { text-align: center; }
+#ui .apex-shop .market-tabs, #ui .apex-shop .market .seg { display: flex; gap: 3px; padding: 3px; align-self: flex-start; border-radius: var(--apx-r-md, 4px); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09)); }
+#ui .apex-shop .market-tabs button, #ui .apex-shop .market .seg button {
+  padding: 8px 16px; border: none; border-radius: var(--apx-r-sm, 2px); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; color: rgba(243, 245, 248, 0.78); background: none;
+}
+#ui .apex-shop .market-tabs button { font-family: var(--cond); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; padding: 8px 20px; }
+#ui .apex-shop .market-tabs button.on, #ui .apex-shop .market .seg button.on { color: #0a0c11; background: #f3f5f8; }
+#ui .apex-shop .market .panel { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: var(--apx-r-md, 4px); background: rgba(10, 12, 17, 0.88); box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09)); }
+#ui .apex-shop .market .price { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--cond); font-weight: 700; font-variant-numeric: tabular-nums; }
+#ui .apex-shop .market .price .n { font-size: 24px; }
+#ui .apex-shop .market .price .u { font-size: 13px; letter-spacing: 0.1em; color: #f7c21a; }
+#ui .apex-shop .market .price .gc-coin { font-size: 16px; }
+#ui .apex-shop .market .price.big .n { font-size: 54px; line-height: 1; }
+#ui .apex-shop .market .price.big .u { font-size: 20px; }
+#ui .apex-shop .market .t { font-family: var(--cond); font-weight: 700; font-size: 14px; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.66)); }
+#ui .apex-shop .market .t.up { color: #4ff0a1; }
+#ui .apex-shop .market .t.down { color: #ff6b73; }
+#ui .apex-shop .market .rarity-tag { display: inline-block; align-self: flex-start; padding: 3px 8px; border-radius: 2px; font-family: var(--cond); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: #0a0c11; background: var(--rarity); }
+#ui .apex-shop .market .pic > img { object-fit: cover; }
+/* browse */
+#ui .apex-shop .market .browse { display: flex; gap: 18px; align-items: flex-start; }
+#ui .apex-shop .market .filters { width: 250px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: var(--apx-r-md, 4px); background: rgba(10, 12, 17, 0.88); box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09)); }
+#ui .apex-shop .market .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+#ui .apex-shop .market .chip { --rarity: #f3f5f8; padding: 6px 11px; border: none; border-radius: 3px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: rgba(243, 245, 248, 0.85); background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+#ui .apex-shop .market .chip.on { color: #0a0c11; background: var(--rarity); box-shadow: none; }
+#ui .apex-shop .market .toggle-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+#ui .apex-shop .market .toggle-row input { width: 18px; height: 18px; accent-color: var(--apx-accent, #e00a14); }
+#ui .apex-shop .market .trends { display: flex; flex-direction: column; gap: 8px; }
+#ui .apex-shop .market .trend { display: flex; align-items: center; gap: 8px; padding-left: 10px; box-shadow: inset 3px 0 0 var(--rarity); font-size: 14px; }
+#ui .apex-shop .market .trend .n { flex: 1; font-weight: 600; }
+#ui .apex-shop .market .trend .v { font-family: var(--cond); font-weight: 700; }
+#ui .apex-shop .market .listings { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+#ui .apex-shop .market .listings .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#ui .apex-shop .market .listings .count { font-weight: 700; }
+#ui .apex-shop .market .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+#ui .apex-shop .market .listing {
+  display: flex; flex-direction: column; gap: 3px; padding: 0 0 12px; border: none; border-radius: var(--apx-r-md, 4px); overflow: hidden; cursor: pointer; text-align: left; font: inherit; color: inherit;
+  background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09)), inset 0 -3px 0 var(--rarity); transition: transform 0.15s, box-shadow 0.15s;
+}
+#ui .apex-shop .market .listing:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 2px var(--rarity), 0 10px 30px rgba(0, 0, 0, 0.35); }
+#ui .apex-shop .market .listing .art { position: relative; height: 120px; margin-bottom: 6px; background: color-mix(in srgb, var(--rarity) 14%, transparent); }
+#ui .apex-shop .market .listing .art .pic { width: 100%; height: 100%; aspect-ratio: auto; }
+#ui .apex-shop .market .listing .art .rarity-tag { position: absolute; left: 8px; top: 8px; }
+#ui .apex-shop .market .listing .kind, #ui .apex-shop .market .listing .name, #ui .apex-shop .market .listing .row, #ui .apex-shop .market .listing .who { padding: 0 12px; }
+#ui .apex-shop .market .listing .kind { font-family: var(--cond); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.66)); }
+#ui .apex-shop .market .listing .name { font-family: var(--cond); font-size: 21px; font-weight: 700; line-height: 1.1; }
+#ui .apex-shop .market .listing .row, #ui .apex-shop .market .listing .who { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#ui .apex-shop .market .listing .who { font-size: 13px; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.66)); }
+#ui .apex-shop .market .listing .who .seller { color: #f3f5f8; font-weight: 600; }
+/* one listing, and selling */
+#ui .apex-shop .market .back-link { align-self: flex-start; margin: 0; padding: 6px 12px; font-size: 15px; }
+#ui .apex-shop .market .detail, #ui .apex-shop .market .sell { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+#ui .apex-shop .market .detail .wide { grid-column: 1 / -1; }
+#ui .apex-shop .market .stage {
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 360px; padding: 22px; border-radius: 6px; overflow: hidden;
+  background: radial-gradient(ellipse 60% 50% at 50% 60%, color-mix(in srgb, var(--rarity) 26%, transparent), transparent 75%), rgba(10, 12, 17, 0.9);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rarity) 45%, transparent);
+}
+#ui .apex-shop .market .stage > .pic { position: absolute; inset: 40px 30px 30px 30px; aspect-ratio: auto; }
+#ui .apex-shop .market .stage > .pic > img { object-fit: contain; }
+#ui .apex-shop .market .item-head { position: relative; display: flex; flex-direction: column; gap: 6px; }
+#ui .apex-shop .market .item-head .name { font-family: var(--cond); font-size: 52px; font-weight: 700; line-height: 1; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); }
+#ui .apex-shop .market .stage > .note { position: relative; }
+#ui .apex-shop .market .side { display: flex; flex-direction: column; gap: 14px; }
+#ui .apex-shop .market button.buy { width: 100%; border-radius: var(--apx-r-md, 4px); font-family: var(--cond); font-size: 22px; letter-spacing: 0.08em; padding: 14px 20px; }
+#ui .apex-shop .market button.buy.asking { color: #1a1300; background: #f7c21a; }
+#ui .apex-shop .market button.buy:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+#ui .apex-shop .market .seller-name { font-family: var(--cond); font-size: 24px; font-weight: 700; }
+#ui .apex-shop .market .chart { height: 160px; }
+#ui .apex-shop .market .chart svg { width: 100%; height: 100%; }
+#ui .apex-shop .market .chart .line { fill: none; stroke: #4ff0a1; stroke-width: 3; vector-effect: non-scaling-stroke; }
+#ui .apex-shop .market .chart .area { fill: rgba(79, 240, 161, 0.12); }
+#ui .apex-shop .market .chart .empty { padding: 50px 0; text-align: center; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.66)); }
+#ui .apex-shop .market .sell .stage { min-height: 520px; }
+#ui .apex-shop .market .sell .stage > .pic { inset: 120px 30px 150px 30px; }
+#ui .apex-shop .market .strip { position: absolute; left: 22px; right: 22px; bottom: 18px; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+#ui .apex-shop .market .mini {
+  flex: none; width: 128px; display: flex; flex-direction: column; gap: 1px; padding: 0 0 8px; border: none; border-radius: var(--apx-r-md, 4px); overflow: hidden; cursor: pointer; text-align: left; font: inherit; color: inherit;
+  background: rgba(10, 12, 17, 0.92); box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09)), inset 0 -3px 0 var(--rarity);
+}
+#ui .apex-shop .market .mini.on { box-shadow: inset 0 0 0 3px #f3f5f8, inset 0 -3px 0 var(--rarity); }
+#ui .apex-shop .market .mini .pic { height: 72px; aspect-ratio: auto; }
+#ui .apex-shop .market .mini .n { padding: 4px 9px 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ui .apex-shop .market .mini .c { padding: 0 9px; font-size: 12px; color: var(--rarity); }
+#ui .apex-shop .market .stepper { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#ui .apex-shop .market .stepper .round { width: 52px; height: 52px; flex: none; border-radius: 50%; border: none; cursor: pointer; font-size: 26px; color: #f3f5f8; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+#ui .apex-shop .market .stepper .amount { width: 100%; min-width: 0; padding: 0; border: none; background: none; text-align: center; font-family: var(--cond); font-size: 64px; font-weight: 700; color: #f3f5f8; -moz-appearance: textfield; }
+#ui .apex-shop .market .stepper .amount::-webkit-inner-spin-button { -webkit-appearance: none; }
+#ui .apex-shop .market .stepper .u { font-family: var(--cond); font-size: 22px; font-weight: 700; letter-spacing: 0.1em; color: #f7c21a; }
+#ui .apex-shop .market .quick { display: flex; gap: 8px; }
+#ui .apex-shop .market .quick button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border: none; border-radius: var(--apx-r-md, 4px); cursor: pointer; font: inherit; color: #f3f5f8; background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+#ui .apex-shop .market .quick button.on { color: #0a0c11; background: #f3f5f8; box-shadow: none; }
+#ui .apex-shop .market .quick .l { font-family: var(--cond); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; opacity: 0.75; }
+#ui .apex-shop .market .quick .v { font-family: var(--cond); font-size: 20px; font-weight: 700; }
+#ui .apex-shop .market .sell .seg { align-self: stretch; }
+#ui .apex-shop .market .sell .seg button { flex: 1; }
+#ui .apex-shop .market .receive { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px; border-radius: var(--apx-r-md, 4px); background: rgba(247, 194, 26, 0.1); box-shadow: inset 0 0 0 1px rgba(247, 194, 26, 0.4); }
+#ui .apex-shop .market .receive .a { font-size: 16px; font-weight: 700; }
+#ui .apex-shop .market .receive .b { font-size: 13px; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.66)); }
+#ui .apex-shop .market .receive .price.big .n { font-size: 40px; color: #f7c21a; }
+/* mine */
+#ui .apex-shop .market .mine { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+#ui .apex-shop .market .line { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.03); box-shadow: inset 3px 0 0 var(--rarity); }
+#ui .apex-shop .market .line .pic { width: 84px; height: 56px; flex: none; aspect-ratio: auto; border-radius: 2px; overflow: hidden; }
+#ui .apex-shop .market .line .words { flex: 1; min-width: 0; }
+#ui .apex-shop .market .line .n { font-weight: 700; }
+#ui .apex-shop .market .line .button { margin: 0; padding: 6px 12px; font-size: 14px; }
+#ui .apex-shop .market .line .gc { font-family: var(--cond); font-weight: 700; font-size: 18px; }
+#ui .apex-shop .market .line .gc.up { color: #4ff0a1; }
+#ui .apex-shop .market .line .gc.down { color: #ff6b73; }
+@media (max-width: 1000px) { #ui .apex-shop .market .browse { flex-direction: column; } #ui .apex-shop .market .filters { width: auto; } #ui .apex-shop .market .detail, #ui .apex-shop .market .sell, #ui .apex-shop .market .mine { grid-template-columns: 1fr; } }
 
 /* a crate to open (checkCrates): the badges' notice, in gold */
 #ui .apex-badge-toast.apex-crate-toast { box-shadow: inset 0 0 0 1px var(--apx-line, rgba(255, 255, 255, 0.09)), 0 0 0 2px #f7c21a, 0 0 26px rgba(247, 194, 26, 0.35); }
