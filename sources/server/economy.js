@@ -47,7 +47,7 @@ const ODDS = { rare: 50, veryRare: 28, epic: 14, legendary: 6.5, mythic: 1.5 };
 // the crates: price, items, the least rarity of one of them, and the odds of each card (each crate a little better at
 // its own rarity; the legendary one at the mythics too)
 const CHESTS = {
-  daily: { price: 0, items: 3, floor: null, odds: ODDS },                   // free, one a day (UTC, as the daily visit)
+  daily: { price: 0, items: 3, floor: null, odds: ODDS },                   // the regular crate: free, one an hour (DAILY_EVERY)
   epic: { price: 1000, items: 3, floor: 'epic',                             // epic or better guaranteed among the three cards
     odds: { rare: 44, veryRare: 27, epic: 20, legendary: 7, mythic: 2 } },
   legendary: { price: 2000, items: 3, floor: 'epic',
@@ -74,6 +74,8 @@ const WELCOME = { coins: 5000, since: '2.28' };          // everyone's balance s
 const SCRAP = 3;                                        // copies of an item mixed into one card
 const SCRAP_ODDS = { rare: 20, veryRare: 26, epic: 27, legendary: 18, mythic: 9 };   // better than any crate's
 
+const DAILY_EVERY = 3600 * 1000;                        // the regular crate (still 'daily' inside): again after this long
+
 const day = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 const yesterday = () => day(Date.now() - 24 * 3600 * 1000);
 
@@ -91,7 +93,7 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
   function ecoOf(a) {
     const e = (a.eco ??= {});
     e.coins ??= 0; e.frags ??= 0; e.inv ??= []; e.free ??= 0; e.secret ??= 0;
-    e.daily ??= null;                                   // the day its crate of the day was last opened
+    e.daily ??= null;                                   // when its regular crate was last opened (ms; a day 'YYYY-MM-DD' before 2.29)
     e.pity ??= { e: 0, l: 0 };
     e.login ??= { day: null, streak: 0 };
     if (e.today?.day !== day()) e.today = { day: day(), races: 0, client: 0, records: 0 };
@@ -118,6 +120,10 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
     }
     return e;
   }
+  // when the regular crate can be opened again (ms)
+  const dailyNext = e => (typeof e.daily === 'number' ? e.daily : typeof e.daily === 'string' ? Date.parse(e.daily) || 0 : 0) + DAILY_EVERY;
+  // this week's Track of the Week already finished (its GC and crate paid)
+  const weekDone = e => { const week = weekly(); return week != null && e.week === week.endTime; };
   const owns = (a, id) => items.get(id)?.rarity === 'common' || ecoOf(a).inv.includes(id);
   function credit(a, coins, reason, more = {}, quiet = false) {   // quiet: the game announces it itself
     coins = Math.round(coins);
@@ -131,7 +137,7 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
   // what the game shows: the balance, the items, the prices
   function state(a) {
     const e = ecoOf(a);
-    return { coins: e.coins, frags: FRAGMENTS_ON ? e.frags : 0, free: e.free, secret: e.secret, dups: e.dups, daily: e.daily !== day(), inv: e.inv, streak: e.login.streak, starter: !!e.starter,
+    return { coins: e.coins, frags: FRAGMENTS_ON ? e.frags : 0, free: e.free, secret: e.secret, dups: e.dups, daily: Date.now() >= dailyNext(e), dailyNext: dailyNext(e), weekDone: weekDone(e), inv: e.inv, streak: e.login.streak, starter: !!e.starter,
       today: { races: e.today.races, client: e.today.client, records: e.today.records },
       pity: { epic: PITY_EPIC - e.pity.e, legendary: PITY_LEGENDARY - e.pity.l },
       rules: { chests: CHESTS, bundles: BUNDLES, odds: ODDS, scrap: SCRAP, scrapOdds: SCRAP_ODDS, making: FRAGMENTS_ON, fragments: FRAGMENTS, craft: CRAFT, clientCap: CLIENT_CAP, racesFull: RACES_FULL, racesHalf: RACES_HALF, recordsCap: RECORDS_CAP } };
@@ -304,9 +310,9 @@ function createEconomy({ catalogue = loadCatalogue(), officialTracks = new Set()
     const type = String(body.type || ''), c = CHESTS[type], e = ecoOf(a);
     if (c == null) return [400, { error: 'no such crate' }];
     if (!Object.keys(pool).length) return [503, { error: 'no items' }];
-    if (type === 'daily' && e.daily === day()) return [409, { error: 'tomorrow', ...state(a) }];
+    if (type === 'daily' && Date.now() < dailyNext(e)) return [409, { error: 'tomorrow', ...state(a) }];
     if (type !== 'daily' && (type === 'weekly' ? e.free < 1 : type === 'secret' ? e.secret < 1 : e.coins < c.price)) return [402, { error: 'not enough', ...state(a) }];
-    if (type === 'daily') e.daily = day(); else if (type === 'weekly') e.free--; else if (type === 'secret') e.secret--; else e.coins -= c.price;
+    if (type === 'daily') e.daily = Date.now(); else if (type === 'weekly') e.free--; else if (type === 'secret') e.secret--; else e.coins -= c.price;
     const got = [];
     for (let n = 0; n < c.items; n++) {
       // the floor: on the last item, if none of the others reached it

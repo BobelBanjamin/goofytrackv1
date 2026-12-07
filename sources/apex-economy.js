@@ -121,22 +121,17 @@
 
   // ---------------------------------------------------------------- a crate to open, announced (2.27)
   // Like a badge won (apex-account.js, announceBadge): a notice at the top of the screen, even in a race, when a free
-  // crate comes (the Track of the Week, the crate of the day on a new day), or when the coins first reach the price of a
-  // crate; and once as the game starts if one is waiting. A click opens the shop from the home screen. It waits for the other notices to go.
+  // crate comes (the Track of the Week, the regular crate back after its hour; not the coins reaching a crate's price
+  // any more, 2.29); and once as the game starts if one is waiting. A click opens the shop from the home screen. It waits for the other notices to go.
   let known = null;                    // { free, daily, coins } as last seen, null until the first balance of the session
   const CRATE_TOAST_MS = 6500;
   function checkCrates(e) {
     if (e == null || opening) { if (e) known = { free: e.free, secret: e.secret, daily: e.daily, coins: e.coins }; return; }
-    const prices = Object.entries(e.rules?.chests || {}).filter(([, c]) => c.price > 0).map(([t, c]) => [t, c.price]).sort((a, b) => b[1] - a[1]);
     let what = null;
     if (e.secret > 0 && (known == null || e.secret > (known.secret || 0))) what = ['secret', e.secret];
     else if (e.free > 0 && (known == null || e.free > known.free)) what = ['weekly', e.free];
     else if (e.daily && (known == null || !known.daily)) what = ['daily', 0];
-    else {
-      // the dearest crate the coins just reached (at the start: any they reach)
-      const reached = prices.find(([, price]) => e.coins >= price && (known == null || known.coins < price));
-      if (reached) what = [reached[0], 0];
-    }
+    // (no notice any more for the coins reaching a crate's price: 2.29)
     known = { free: e.free, secret: e.secret, daily: e.daily, coins: e.coins };
     if (what) announceCrate(...what);
   }
@@ -154,7 +149,7 @@
     el(text, 'div', 'name', free > 1 ? `${name} ×${free}` : name);
     el(text, 'div', 'sub', type === 'weekly' ? tr('Offert pour la Piste de la semaine · cliquez pour l\'ouvrir', 'Given for the Track of the Week · click to open it')
       : type === 'secret' ? tr('Gagné en tournoi spécial · cliquez pour l\'ouvrir', 'Won in a special tournament · click to open it')
-      : type === 'daily' ? tr('Gratuit, un par jour · cliquez pour l\'ouvrir', 'Free, one a day · click to open it')
+      : type === 'daily' ? tr('Gratuit, un par heure · cliquez pour l\'ouvrir', 'Free, one an hour · click to open it')
       : tr(`Vous avez ${number(eco()?.coins || 0)} GC · cliquez pour l'ouvrir`, `You have ${number(eco()?.coins || 0)} GC · click to open it`));
     const dismiss = () => toast.remove();
     toast.addEventListener('click', () => {
@@ -229,7 +224,7 @@
     if (e != null) {
       el(head, 'div', 'coins', `🪙 ${number(e.coins)} Goofy Coins`);
       if (making(e)) el(head, 'div', 'frags', `◆ ${number(e.frags)} ${plural(e.frags, 'fragment', 'fragments')}`);
-      if (e.daily) el(head, 'div', 'free', tr('☀️ Votre coffre du jour vous attend', '☀️ Your crate of the day is waiting'));
+      if (e.daily) el(head, 'div', 'free', tr('☀️ Votre coffre régulier vous attend', '☀️ Your regular crate is waiting'));
       if (e.secret > 0) el(head, 'div', 'free', tr(`❔ ${e.secret > 1 ? e.secret + ' coffres secrets vous attendent' : 'Un coffre secret vous attend'}`, `❔ ${e.secret > 1 ? e.secret + ' secret crates are' : 'A secret crate is'} waiting`));
       if (e.free > 0) el(head, 'div', 'free', tr(`🎁 ${e.free > 1 ? e.free + ' coffres gratuits vous attendent' : 'Un coffre gratuit vous attend'}`, `🎁 ${e.free > 1 ? e.free + ' free crates are' : 'A free crate is'} waiting`));
     } else el(head, 'div', 'off', window.ApexAccount?.name == null ? tr('Connectez-vous pour gagner des Goofy Coins.', 'Log in to earn Goofy Coins.')
@@ -320,7 +315,7 @@
   }
 
   const CRATES = [
-    ['daily', () => tr('Coffre du jour', 'Crate of the day'), () => tr('3 cartes · gratuit, un par jour', '3 cards · free, one a day'), '☀️'],
+    ['daily', () => tr('Coffre régulier', 'Regular crate'), () => tr('3 cartes · gratuit, un par heure', '3 cards · free, one an hour'), '☀️'],
     ['epic', () => tr('Coffre épique', 'Epic crate'), () => tr('3 cartes, dont une épique ou mieux', '3 cards, one of them epic or better'), '💜'],
     ['legendary', () => tr('Coffre légendaire', 'Legendary crate'), () => tr('3 cartes, dont une épique ou mieux · plus de légendaires et de mythiques', '3 cards, one epic or better · more legendaries and mythics'), '👑'],
     ['weekly', () => tr('Coffre de la semaine', 'Crate of the week'), () => tr('3 cartes, dont une rare ou mieux · gagné en bouclant la Piste de la semaine', '3 cards, one rare or better · won by finishing the Track of the Week'), '🎁'],
@@ -333,9 +328,11 @@
   // can this crate be opened now
   const openable = (type, e, rule) => (type === 'daily' ? !!e.daily : type === 'weekly' ? e.free > 0 : type === 'secret' ? e.secret > 0 : e.coins >= rule.price);
   const freeCount = (type, e) => (type === 'weekly' ? e.free : type === 'secret' ? e.secret : 0);
-  // the time until the next crate of the day (midnight UTC, as the server counts the days)
+  // the time until the next regular crate (the server's dailyNext: an hour after the last one; midnight UTC on an
+  // older server)
   function untilTomorrow() {
-    const now = new Date(), next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1), m = Math.max(1, Math.ceil((next - now) / 60000));
+    const now = new Date(), e = eco();
+    const next = e?.dailyNext ?? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1), m = Math.max(1, Math.ceil((next - now) / 60000));
     return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
   }
   // a crate in 3D, in the colour of its kind (CSS 3D: six faces in perspective): its box, a band and a sign on the
@@ -447,7 +444,7 @@
   function renderCrates(body, e) {
     if (renderFeatured(body, e)) el(body, 'div', 'section', tr('Coffres', 'Crates'));
     const row = el(body, 'div', 'crates');
-    const shown = CRATES.filter(([type]) => e.rules?.chests?.[type] != null && (type !== 'secret' || e.secret > 0));
+    const shown = CRATES.filter(([type]) => e.rules?.chests?.[type] != null);   // the Secret one too, even with none won yet
     row.style.setProperty('--n', shown.length);
     if (!shown.some(([type]) => type === picked)) picked = shown[0]?.[0] ?? null;
     for (const [type, name, what] of shown) {
@@ -865,7 +862,8 @@
       tr(`${e.today.races} aujourd'hui`, `${e.today.races} today`)],
       ['🏎️', tr('Arrivée en solo', 'Solo finish'), tr(`5 GC par arrivée (${r.clientCap} par jour au plus), 25 de plus la première fois sur chaque piste officielle.`,
         `5 GC a finish (${r.clientCap} a day at most), 25 more the first time on each official track.`), `${e.today.client} / ${r.clientCap}`],
-      ['🎁', tr('Piste de la semaine', 'Track of the Week'), tr('150 GC et un coffre gratuit la première fois que vous la bouclez, chaque semaine.', '150 GC and a free crate the first time you finish it, each week.'), ''],
+      ['🎁', tr('Piste de la semaine', 'Track of the Week'), tr('150 GC et un coffre gratuit la première fois que vous la bouclez, chaque semaine.', '150 GC and a free crate the first time you finish it, each week.'),
+        e.weekDone ? tr('✓ Validée', '✓ Done') : (e.weekDone === false ? tr('À faire', 'To do') : '')],
       ['⏱️', tr('Record perso', 'Personal best'), tr(`30 GC par nouveau record sur un circuit du mod (${r.recordsCap} par jour).`, `30 GC a new best on a circuit of the mod (${r.recordsCap} a day).`), `${e.today.records} / ${r.recordsCap}`],
       ['🏆', tr('Tournoi spécial', 'Special tournament'), tr('600 GC au vainqueur, 300 sur le podium, 100 pour chaque participant, et un coffre secret à chacun, à la fin du tournoi.', '600 GC to the winner, 300 on the podium, 100 to every player, and a secret crate to each, once it ends.'), ''],
       ['📅', tr('Connexion du jour', 'Daily visit'), tr('20 GC, puis 10 de plus chaque jour de suite, jusqu\'à 70.', '20 GC, then 10 more each day in a row, up to 70.'),
@@ -879,7 +877,7 @@
       const words = el(row, 'div', 'words');
       el(words, 'div', 'title', title);
       el(words, 'div', 'text', text);
-      if (count) el(row, 'div', 'count', count);
+      if (count) el(row, 'div', 'count' + (count === tr('✓ Validée', '✓ Done') ? ' done' : ''), count);
     }
   }
 
@@ -974,7 +972,7 @@
 @keyframes apx-coin-drift { 0%, 100% { translate: 0 0; rotate: -12deg; } 50% { translate: 0 -26px; rotate: 14deg; } }
 #ui .apex-shop .page {
   position: relative; display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
-  width: min(1120px, 100%); margin: 0 auto; padding: 16px calc(16px + var(--safe-area-horizontal, 0px)) 0;
+  width: 100%; margin: 0; padding: 16px calc(28px + var(--safe-area-horizontal, 0px)) 0;   /* the whole screen (2.29) */
 }
 #ui .apex-shop .top { display: flex; align-items: center; gap: 20px; }
 #ui .apex-shop .top .button.back { margin: 0; font-size: 18px; padding: 8px 14px; }
@@ -997,7 +995,8 @@
 }
 #ui .apex-shop .tabs button:hover { color: var(--apx-fg, #f3f5f8); background-color: var(--apx-fill, rgba(255, 255, 255, 0.055)); }
 #ui .apex-shop .tabs button.on { color: #1a1300; background: linear-gradient(180deg, #ffe27a, #f7c21a); }
-#ui .apex-shop .content { flex: 1; min-height: 0; overflow-y: auto; margin-top: 14px; padding: 6px 4px 28px; }
+#ui .apex-shop .content { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; margin-top: 14px; padding: 6px 4px 28px; }
+#ui .apex-shop .content::-webkit-scrollbar { display: none; }
 #ui .apex-shop .message { padding: 60px 10px; text-align: center; font-size: 17px; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.62)); }
 #ui .apex-shop .note { margin: 14px 2px 0 2px; font-size: 14px; line-height: 1.45; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.62)); }
 #ui .apex-shop button.buy, #ui .apex-shop button.make {
@@ -1005,6 +1004,7 @@
   color: #fff; background-color: var(--apx-accent, #f20d16); box-shadow: 0 8px 22px rgba(242, 13, 22, 0.28);
 }
 #ui .apex-shop button.buy { min-width: 150px; }
+#ui .apex-shop .crate button.buy { min-width: 0; width: 100%; max-width: 200px; }
 #ui .apex-shop button.buy:hover:not(:disabled), #ui .apex-shop button.make:hover:not(:disabled) { background-color: #ff3a42; }
 #ui .apex-shop button.buy:disabled, #ui .apex-shop button.make:disabled { cursor: default; opacity: 0.4; box-shadow: none; }
 /* À la une (2.28): a pack featured above the crates, as the home screen's Track of the Week */
@@ -1027,7 +1027,9 @@
 #ui .apex-shop .featured .shot.main { grid-row: span 2; }
 #ui .apex-shop .featured .shot .pic { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 118px; font-size: 34px; }
 #ui .apex-shop .featured .shot .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
-#ui .apex-shop .featured .shot:not(.main) .pic { height: 140px; }
+#ui .apex-shop .featured .shot .pic { aspect-ratio: auto; }   /* the whole screen wide: its height set by the small shots, not its width */
+#ui .apex-shop .featured .shot:not(.main) .pic { height: clamp(110px, 15vh, 170px); }
+#ui .apex-shop .featured .shot.main .pic { position: absolute; inset: 0; height: auto; }
 #ui .apex-shop .featured .shot:not(.main) .pic img { object-fit: cover; }
 #ui .apex-shop .featured .shot .label {
   position: absolute; left: 10px; bottom: 8px; display: flex; flex-direction: column; padding: 4px 9px; border-radius: 8px; background: rgba(10, 12, 18, 0.72);
@@ -1043,7 +1045,7 @@
 #ui .apex-shop .featured button.buy { margin-top: 6px; min-width: 190px; font-size: 18px; padding: 13px 26px; }
 #ui .apex-shop .featured button.buy.asking { color: #1a1300; background: linear-gradient(180deg, #ffe27a, #f7c21a); box-shadow: 0 8px 22px rgba(247, 194, 26, 0.35); }
 /* the crates, each on its stand */
-#ui .apex-shop .crates { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 16px; }
+#ui .apex-shop .crates { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; }
 #ui .apex-shop .crate.daily { --c: #c88a52; }
 #ui .apex-shop .crate { cursor: pointer; }
 #ui .apex-shop .crate.picked { box-shadow: inset 0 0 0 2px var(--c), 0 0 28px color-mix(in srgb, var(--c) 35%, transparent), 0 18px 40px rgba(0, 0, 0, 0.35); }
@@ -1131,6 +1133,7 @@
 #ui .apex-shop .earn .title { font-size: 16px; font-weight: 800; margin-bottom: 3px; }
 #ui .apex-shop .earn .text { font-size: 14px; line-height: 1.4; color: var(--apx-fg-muted, rgba(243, 245, 248, 0.62)); }
 #ui .apex-shop .earn .count { flex: none; font-size: 15px; font-weight: 800; color: #f7c21a; font-variant-numeric: tabular-nums; }
+#ui .apex-shop .earn .count.done { padding: 5px 12px; border-radius: 999px; color: #3fe08a; background: rgba(63, 224, 138, 0.12); box-shadow: inset 0 0 0 1px rgba(63, 224, 138, 0.5); }
 @media (max-width: 1000px) { #ui .apex-shop .crates { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 620px) { #ui .apex-shop .crates { grid-template-columns: 1fr; } }
 @media (max-width: 820px) { #ui .apex-shop .top .sub { display: none; } }
@@ -1420,5 +1423,20 @@
     announce(event.detail?.news);
     checkCrates(event.detail?.eco);
   });
+  // the regular crate comes back an hour after (server's dailyNext): seen here without asking the server again; the
+  // shop's countdown kept up to date
+  setInterval(() => {
+    const e = eco();
+    if (e == null) return;
+    if (!e.daily && e.dailyNext != null && Date.now() >= e.dailyNext) {
+      e.daily = true;
+      updateButton();
+      checkCrates(e);
+      if (overlay != null && !opening) render();
+    } else if (!e.daily) {
+      const b = overlay?.querySelector('.crate.daily button.buy');
+      if (b != null) b.textContent = tr(`Revient dans ${untilTomorrow()}`, `Back in ${untilTomorrow()}`);
+    }
+  }, 20000);
   window.ApexEconomy = { open, close, announce, finished };
 })();

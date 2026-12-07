@@ -58,9 +58,9 @@ async function main() {
   }
 }
 
-// update.js copies a PolyTrack.app found next to the folder, or downloads the game (polytrack.js)
-function install(s) {
-  return s.polyTrack ? node('update.js', [s.polyTrack]) : node('update.js');
+// update.js builds the game from this folder (only the app runtime, Electron, is downloaded: goofytrack_core.js)
+function install() {
+  return node('update.js');
 }
 
 function play() {

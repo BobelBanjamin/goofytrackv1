@@ -15,6 +15,26 @@ Chaque nouvelle version ajoute son paragraphe en haut de cette liste (le jeu l'a
 **Mise à jour** : ce qu'il faut faire pour passer à cette version (rebuild, serveur…).
 -->
 
+## V2.29 : GoofyTrack tient tout seul
+
+**Nouveautés**
+- **Plus besoin de PolyTrack pour installer le jeu** : tous les fichiers du jeu sont dans le dossier GoofyTrack (avec l'accord de Kodub). La première installation ne télécharge plus que le moteur de l'application (Electron, depuis GitHub).
+- **Plus besoin d'installer Node.js** : si le PC n'en a pas, le lanceur télécharge sa propre copie (environ 30 Mo, vérifiée) dans le dossier du jeu. Rien n'est installé sur le système. Il suffit donc de télécharger le ZIP, de l'extraire et d'ouvrir GoofyTrack Launcher.
+- **Les sauvegardes de GoofyTrack sont à part** : temps, pistes et réglages sont dans `%APPDATA%\GoofyTrack`. Au premier lancement, celles de PolyTrack y sont copiées (celles de PolyTrack ne bougent pas).
+- **Tous les classements sur le serveur GoofyTrack**, pistes officielles comprises : le jeu n'envoie plus rien aux serveurs de PolyTrack. Chaque record garde la voiture avec laquelle il a été fait. Les records faits avant la 2.29 sur les pistes officielles restent sur le classement de PolyTrack.
+- **La musique de Teknah partout** : un lecteur « En écoute » sur l'écran d'accueil (pochette, titre, morceau suivant, musique on/off). Deux nouveaux morceaux : **GALACTIV**, qui alterne avec « Vroum Vroum » dans les menus, et **EMPTY** dans la Boutique. « SPACING OUT » joue dans le garage, « RÉSULTATS » sur les résultats et le podium.
+- **Un écran « Remerciements »** à la place de « Conditions et confidentialité » dans le menu.
+- **Le coffre du jour devient le Coffre régulier** : gratuit, **toutes les heures** au lieu d'une fois par jour, avec le temps restant affiché sur le bouton.
+- **La Boutique prend tout l'écran** : les cinq coffres tiennent sur une ligne, plus de barres de défilement.
+- **Piste de la semaine validée** : dans « Gagner des GoofyCoins », la ligne de la Piste de la semaine affiche **✓ Validée** une fois que vous l'avez bouclée cette semaine (« À faire » sinon).
+- **Le garage enregistre tout seul** : chaque modification de la voiture est sauvegardée automatiquement (« Voiture sauvegardée » en bas), le bouton Enregistrer disparaît. Deux nouveaux boutons, **Annuler** et **Remettre** (Ctrl+Z, Ctrl+Y), pour revenir sur vos modifications. Changer de livrée repart d'un historique neuf.
+
+**Corrections**
+- Plus de notification « Coffre à ouvrir ! » à chaque fois que vos GC atteignent le prix d'un coffre (seuls les coffres gratuits sont annoncés).
+- L'onglet des pistes personnalisées n'accepte plus de codes de piste collés : il ne garde que les pistes faites dans l'éditeur (l'export depuis l'éditeur et les pistes envoyées par l'hôte d'une room restent).
+
+**Mise à jour** : mise à jour par le lanceur (le jeu se reconstruit), et **redéploiement du serveur sur Render** : sans lui, les classements des pistes officielles, le Coffre régulier toutes les heures et la coche de la Piste de la semaine ne marchent pas.
+
 ## V2.28.1 : la Calibra de Coyotte et 5000 GC pour tous
 
 **Nouveautés**

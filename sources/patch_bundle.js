@@ -8,7 +8,13 @@ const crypto = require('crypto');
 
 const { APP, ORIGINALS, MOD_VERSION, SERVER_URL, EDITOR_CHUNK, GARAGE_CHUNK } = require('./config');
 const MOD_TRACKS = require('./tracks');
-const MOD_TRACK_IDS = JSON.stringify(MOD_TRACKS.map(t => t.id));
+// The whole text of one of the game's methods, from its start up to the next one: a patch that replaces it entirely
+const ORIGINAL_MAIN = fs.readFileSync(path.join(ORIGINALS, 'main.bundle.js'), 'utf8');
+function originalMethod(start, next) {
+  const from = ORIGINAL_MAIN.indexOf(start), to = ORIGINAL_MAIN.indexOf(next, from + start.length);
+  if (from < 0 || to < 0) throw new Error(`Method "${start}" not found. Is this a different game version?`);
+  return ORIGINAL_MAIN.slice(from, to);
+}
 const MONACO = require('./tracks/monaco/monaco.json');
 // Circuits made of free-form track parts (see the "circuits" patches below): the name of their model and of
 // its meshes, where they are (written by tools/make_<name>.js) and the SHA-256 of each part's collision mesh,
@@ -100,6 +106,14 @@ const FOOTER = [
 ];
 
 const HOOK = 'window.ApexRoom&&window.ApexRoom.';
+// the menu's "Remerciements" screen, in place of the game's "Terms & Privacy": [name, French role, English role, icon]
+const FRENCH = 'String(window.apexLanguage||navigator.language||"").toLowerCase().startsWith("fr")';
+const CREDITS = [
+  ['Julio', 'Créateur & Développeur', 'Creator & Developer', 'helmet'],
+  ['Shyn', 'Créateur & Développeur', 'Creator & Developer', 'helmet'],
+  ['Teknah', 'Compositeur', 'Composer', 'music_on'],
+  ['Wakuri', 'UX/UI Designer', 'UX/UI Designer', 'paint'],
+];
 const LOCKED = '(window.ApexRoom&&window.ApexRoom.locked())';
 const START = '(0,R.gn)(this,ra,"f").getStartTransform();';
 const MENU_OPEN = '(0,R.gn)(this,fs,"f").isEnabled';
@@ -543,6 +557,13 @@ const patches = [
     find: 'if("official"==e||"community"==e||"custom"==e)return e',
     replace: 'if("official"==e||"custom"==e)return e',
   },
+  {
+    // no track codes pasted in (2.29): the custom tab only holds the tracks made in the editor. Exporting a track
+    // (its code, from the editor) stays, and so do the tracks a room's host sends.
+    name: 'no track import',
+    find: 'm.appendChild(fe),',
+    replace: '',
+  },
 
   // ---------------------------------------------------------------- Track of the Week (server/weekly.js)
   // One of the official tracks above, drawn each week by the GoofyTrack server instead of PolyTrack's. The server
@@ -551,15 +572,14 @@ const patches = [
   // official tab, sized like its rows of tracks.
   {
     name: 'Track of the Week from the GoofyTrack server',
-    find: 'async getTrackOfTheWeek(){',
+    find: originalMethod('async getTrackOfTheWeek(){', 'async loadTrackCodeFromUrl('),
     replace: 'async getTrackOfTheWeek(){return new Promise(((t,n)=>{const i=new XMLHttpRequest;i.timeout=(0,R.gn)(this,gf,"f"),i.overrideMimeType("text/plain"),'
       + 'i.onreadystatechange=()=>{if(i.readyState==XMLHttpRequest.DONE)if(200==i.status)try{const e=JSON.parse(i.responseText),r=new Date(e.serverTime),'
       + 'a=null==e.current?null:(window.ApexOfficialTracks??[]).find((t=>t.id==e.current.trackId));if(null==a)return void t({current:null});'
       + 'const s=new Date(e.current.endTime);if(isNaN(r.getTime())||isNaN(s.getTime()))return void n(new Error("Invalid dates"));'
       + 't({current:{trackId:a.id,trackMetadata:a.trackMetadata,environment:a.environment,thumbnailUrl:a.thumbnail,coverUrl:null,trackUrl:null,'
       + 'endTime:s,clientEndTime:new Date(s.getTime()+(Date.now()-r.getTime())),apexLoad:a.loadCallback}})}catch(e){n(new Error("Unknown error: "+String(e)))}'
-      + 'else n(new Error("Failed to connect to server"))},i.open("GET",' + JSON.stringify(SERVER_URL + 'trackOfTheWeek') + ',!0),i.send()}))}'
-      + 'async apexKodubTrackOfTheWeek(){',
+      + 'else n(new Error("Failed to connect to server"))},i.open("GET",' + JSON.stringify(SERVER_URL + 'trackOfTheWeek') + ',!0),i.send()}))}',
   },
   {
     name: 'Track of the Week is loaded from the game files',
@@ -589,59 +609,68 @@ const patches = [
     replace: 'const e=document.querySelector(".track-selection-ui .tracks-container.open .track:not(.track-of-the-week)")?.offsetWidth||236,t=Math.max(1,Math.floor((0,i.gn)(this,F,"f").parentElement.clientWidth/e));',
   },
 
-  // ---------------------------------------------------------------- mod track leaderboards (apex-records.js, server/records.js)
-  // Same requests, same answers, other server. Record ids from our server start at 8e15, which tells
-  // them apart when the game asks for recordings by id alone.
+  // ---------------------------------------------------------------- leaderboards (apex-records.js, server/records.js)
+  // Every board is on the GoofyTrack server since 2.29: the mod's circuits and the official tracks alike (no request
+  // goes to PolyTrack's server any more). Same requests, same answers, other server. Each record keeps the car it was
+  // set with.
   {
-    name: 'mod track leaderboards: board',
+    name: 'leaderboards: board',
     find: 'let a="https://vps.kodub.com/"+(0,R.gn)(this,Af,"f")+"leaderboard?version=0.6.3&trackId="+t+',
-    replace: 'let a=(' + MOD_TRACK_IDS + '.includes(t)?' + JSON.stringify(SERVER_URL) + ':"https://vps.kodub.com/"+(0,R.gn)(this,Af,"f"))+"leaderboard?version=0.6.3&trackId="+t+',
+    replace: 'let a=' + JSON.stringify(SERVER_URL + 'leaderboard?version=0.6.3&trackId=') + '+t+',
   },
   {
-    name: 'mod track leaderboards: own entry',
+    name: 'leaderboards: own entry',
     find: 'const i="https://vps.kodub.com/"+(0,R.gn)(this,Af,"f")+"leaderboardUserEntry?version=0.6.3&trackId="+t+',
-    replace: 'const i=(' + MOD_TRACK_IDS + '.includes(t)?' + JSON.stringify(SERVER_URL) + ':"https://vps.kodub.com/"+(0,R.gn)(this,Af,"f"))+"leaderboardUserEntry?version=0.6.3&trackId="+t+',
+    replace: 'const i=' + JSON.stringify(SERVER_URL + 'leaderboardUserEntry?version=0.6.3&trackId=') + '+t+',
   },
   {
-    name: 'mod track leaderboards: recordings',
+    name: 'leaderboards: recordings',
     find: 'const t="https://vps.kodub.com/"+(0,R.gn)(this,Af,"f")+"recordings?version=0.6.3&ids="+e.join(",")',
-    replace: 'const t=(e.some((e=>e>=8e15))?' + JSON.stringify(SERVER_URL) + ':"https://vps.kodub.com/"+(0,R.gn)(this,Af,"f"))+"recordings?version=0.6.3&ids="+e.join(",")',
+    replace: 'const t=' + JSON.stringify(SERVER_URL + 'recordings?version=0.6.3&ids=') + '+e.join(",")',
   },
   {
     // signed with a secret derived from the token, never with the PolyTrack token itself
-    name: 'mod track leaderboards: upload',
+    name: 'leaderboards: upload',
     find: 'const o="https://vps.kodub.com/"+(0,R.gn)(this,Af,"f")+"leaderboard";let d="version=0.6.3&userToken="+encodeURIComponent(e)+',
-    replace: 'const apexMod=!!window.ApexRecords&&' + MOD_TRACK_IDS + '.includes(r),o=apexMod?' + JSON.stringify(SERVER_URL + 'leaderboard') + ':"https://vps.kodub.com/"+(0,R.gn)(this,Af,"f")+"leaderboard";'
-      + 'let d="version=0.6.3&userToken="+encodeURIComponent(apexMod?window.ApexRecords.secret(e):e)+(apexMod?"&userTokenHash="+window.ApexRecords.hash(e)+"&build=' + encodeURIComponent(BUILD_ID) + '":"")+',
-  },
-
-  // ---------------------------------------------------------------- the car a record was set with (apex-records.js)
-  // The official boards show the player's car of the moment: the car of each run uploaded to them also goes to
-  // our server, and the boards and runs the game gets from them show the car the record was set with.
-  {
-    name: 'official records keep their car: upload',
-    find: 'submitLeaderboard(e,t,n,i,r,a,s,o){',
-    replace: 'submitLeaderboard(e,t,n,i,r,a,s,o){return this.apexSubmitLeaderboard(e,t,n,i,r,a,s,o).then((t=>(window.ApexRecords&&!' + MOD_TRACK_IDS + '.includes(r)&&window.ApexRecords.uploaded(e,r,s.numberOfFrames,i.serialize()),t)))}'
-      + 'apexSubmitLeaderboard(e,t,n,i,r,a,s,o){',
+    replace: 'const o=' + JSON.stringify(SERVER_URL + 'leaderboard') + ';'
+      + 'let d="version=0.6.3&userToken="+encodeURIComponent(window.ApexRecords.secret(e))+"&userTokenHash="+window.ApexRecords.hash(e)+"&build=' + encodeURIComponent(BUILD_ID) + '"+',
   },
   {
-    name: 'official records keep their car: the player of each entry',
+    // the player behind each entry: their GoofyTrack profile card (apex-account.js, boardEntry)
+    name: 'leaderboards: the player of each entry',
     find: 'isSelf:t.userId==e}',
     replace: 'isSelf:t.userId==e,apexUserId:t.userId}',
   },
+
+  // ---------------------------------------------------------------- the rest of PolyTrack's server, answered in the game
+  // The profile kept online, the verifiers' tools and the admin's Track of the Week list only exist on PolyTrack's
+  // server, and need the player's own token: GoofyTrack never sends it anywhere. The game keeps its profile itself
+  // (and a GoofyTrack account its own copy: apex-account.js); the rest is not available.
   {
-    name: 'official records keep their car: board',
-    find: 'getLeaderboard(e,t,n,i,r){',
-    replace: 'getLeaderboard(e,t,n,i,r){const apexBoard=this.apexGetLeaderboard(e,t,n,i,r);return!window.ApexRecords||' + MOD_TRACK_IDS + '.includes(t)?apexBoard:'
-      + 'apexBoard.then((a=>window.ApexRecords.styles(t,a.entries.map((e=>({id:e.id,userId:e.apexUserId,frames:e.frames.numberOfFrames})))).then((s=>('
-      + 'a.entries.forEach((e=>{s.has(e.id)&&(e.carStyle=Zt.A.deserializeSafe(s.get(e.id)))})),a)))))}'
-      + 'apexGetLeaderboard(e,t,n,i,r){',
+    name: 'no online PolyTrack profile: nothing to send',
+    find: originalMethod('submitUserProfile(e,t,n,i){', 'verifyRecordings(e,t,n,i,r){'),
+    replace: 'submitUserProfile(e,t,n,i){return Promise.resolve()}',
   },
   {
-    name: 'official records keep their car: runs replayed',
-    find: 'getRecordings(e){',
-    replace: 'getRecordings(e){return this.apexGetRecordings(e).then((t=>(window.ApexRecords&&t.forEach(((t,n)=>{const i=null!=t&&window.ApexRecords.recordingStyle(e[n]);i&&(t.carStyle=Zt.A.deserializeSafe(i))})),t)))}'
-      + 'apexGetRecordings(e){',
+    name: 'no verifier tools: nothing to verify',
+    find: originalMethod('verifyRecordings(e,t,n,i,r){', 'getUser(e){'),
+    replace: 'verifyRecordings(e,t,n,i,r){return Promise.resolve({unverifiedRecordings:[],exhaustive:!0,estimatedRemaining:0})}',
+  },
+  {
+    // null: no profile online, the game keeps its own
+    name: 'no online PolyTrack profile: nothing to load',
+    find: originalMethod('getUser(e){', 'createMultiplayerHostWebSocket(){'),
+    replace: 'getUser(e){return Promise.resolve(null)}',
+  },
+  {
+    name: 'no admin tools: Track of the Week list',
+    find: originalMethod('async getAdminTrackOfTheWeekList(e){', 'async setAdminTrackOfTheWeek('),
+    replace: 'async getAdminTrackOfTheWeekList(e){throw new Error("Not available in GoofyTrack")}',
+  },
+  {
+    name: 'no admin tools: setting the Track of the Week',
+    find: originalMethod('async setAdminTrackOfTheWeek(', '};var xf,kf'),
+    replace: 'async setAdminTrackOfTheWeek(e,t,n,i,r,a,s,o,l,c){throw new Error("Not available in GoofyTrack")}',
   },
 
   // ---------------------------------------------------------------- driving HUD (apex-hud.js), every game mode
@@ -897,7 +926,7 @@ const patches = [
   },
 
   // ---------------------------------------------------------------- our own matchmaking server
-  // Rooms are set up through server/ instead of vps.kodub.com (leaderboards still use the official server).
+  // Rooms are set up through server/ instead of PolyTrack's server.
   // The game refuses multiplayer when it finds modified physics or assets; with our server that is allowed,
   // so the game can be changed freely as long as every player runs the same build.
   {
@@ -985,23 +1014,40 @@ const patches = [
     // "Vroum Vroum" by Teknah, copied next to the game's own music by build.js
     name: 'the mod\'s music',
     find: 'l.load("music",["audio/music.ogg","audio/music.mp3"])',
-    replace: 'l.load("music",["audio/goofytrack_music.mp3","audio/music.ogg","audio/music.mp3"]),l.load("waiting",["audio/goofytrack_waiting.mp3"]),l.load("garage",["audio/goofytrack_garage.mp3"]),l.load("results",["audio/goofytrack_results.mp3"])',
+    replace: 'l.load("music",["audio/goofytrack_music.mp3","audio/music.ogg","audio/music.mp3"]),l.load("galactiv",["audio/goofytrack_galactiv.mp3"]),l.load("shop",["audio/goofytrack_shop.mp3"]),l.load("waiting",["audio/goofytrack_waiting.mp3"]),l.load("garage",["audio/goofytrack_garage.mp3"]),l.load("results",["audio/goofytrack_results.mp3"])',
   },
   {
-    // Teknah's tracks, by screen (the first that matches and has loaded):
+    // Teknah's tracks, by screen: apex-music.js picks (ApexMusic.pick, the first that matches and has loaded):
+    //   "EMPTY"        the Boutique
     //   "SPACING OUT"  the garage and the car customization screen
-    //   "RÉSULTATS"    a race's results: the game's finish screen (any mode), the end of a multiplayer session,
-    //                  the podium, and in a race room from one's own finish to the next session (apex-room.js)
+    //   "RÉSULTATS"    a race's results, the podium
     //   "WAITING"      the track selection menu (after Play) and the page of the track picked
-    //   "Vroum Vroum"  everywhere else
-    // when the wanted track changes, the playing one fades out and the other starts (and fades in) from the top
+    //   "Vroum Vroum" / "GALACTIV"  everywhere else, one after the other (a random one first)
+    // when the wanted track changes, the playing one fades out and the other starts (and fades in) from the top; the
+    // menu's two tracks play once each (not looped), and the other one follows when one ends
     name: 'track selection menu music',
     find: 'if(null==(0,R.gn)(this,y,"f")){const e=this.getBuffer("music");if(null!=e&&null!=this.context&&null!=this.destinationMaster){const t=this.context.createBufferSource();t.buffer=e,t.loop=!0;const n=this.context.createGain();n.gain.value=0,t.connect(n),n.connect(this.destinationMaster),t.start(0),(0,R.GG)(this,y,{source:t,gain:n},"f")}}',
-    replace: 'const apexShown=e=>null!=document.querySelector(e),apexMusic=[[window.apexGarageOpen||apexShown("#ui .customization-ui"),"garage"],'
-      + '[apexShown("#ui:not(.apex-spectating) .time-announcer-ui, #ui .session-end-ui, #ui .apex-show.podium")||!!window.ApexRoom?.musicResults?.(),"results"],'
-      + '[apexShown("#ui .track-selection-ui:not(.hidden), #ui .track-info-ui"),"waiting"]].find(([e,t])=>e&&null!=this.getBuffer(t))?.[1]??"music";'
-      + 'if(null!=(0,R.gn)(this,y,"f")&&(0,R.gn)(this,y,"f").key!=apexMusic){const e=(0,R.gn)(this,y,"f");e.gain.gain.cancelScheduledValues(0),e.gain.gain.setTargetAtTime(0,0,.2),e.source.stop(this.context.currentTime+1.5),(0,R.GG)(this,y,null,"f")}'
-      + 'if(null==(0,R.gn)(this,y,"f")){const e=this.getBuffer(apexMusic);if(null!=e&&null!=this.context&&null!=this.destinationMaster){const t=this.context.createBufferSource();t.buffer=e,t.loop=!0;const n=this.context.createGain();n.gain.value=0,t.connect(n),n.connect(this.destinationMaster),t.start(0),(0,R.GG)(this,y,{source:t,gain:n,key:apexMusic},"f")}}',
+    replace: 'const apexMusic=window.ApexMusic?window.ApexMusic.pick(e=>null!=this.getBuffer(e)):"music";'
+      + 'if(null!=(0,R.gn)(this,y,"f")&&((0,R.gn)(this,y,"f").key!=apexMusic||(0,R.gn)(this,y,"f").done)){const e=(0,R.gn)(this,y,"f");e.gain.gain.cancelScheduledValues(0),e.gain.gain.setTargetAtTime(0,0,.2),e.done||e.source.stop(this.context.currentTime+1.5),(0,R.GG)(this,y,null,"f")}'
+      + 'if(null==(0,R.gn)(this,y,"f")){const e=this.getBuffer(apexMusic);if(null!=e&&null!=this.context&&null!=this.destinationMaster){const t=this.context.createBufferSource();t.buffer=e,t.loop=!(window.ApexMusic&&window.ApexMusic.once(apexMusic));const n=this.context.createGain();n.gain.value=0,t.connect(n),n.connect(this.destinationMaster),t.start(0);const apexPlaying={source:t,gain:n,key:apexMusic},apexAt=this.context.currentTime;t.onended=()=>{null!=this.context&&this.context.currentTime-apexAt>=e.duration-.5&&(apexPlaying.done=!0,window.ApexMusic?.ended(apexMusic))},(0,R.GG)(this,y,apexPlaying,"f"),window.ApexMusic?.started(apexMusic)}}',
+  },
+  {
+    // the race lets the music play over its results (and the podium): the game kept it off for the whole race
+    name: 'music over a race\'s results',
+    find: '(0,R.gn)(this,tg,"f").update(e,!1,(0,R.gn)(this,eg,"f"))',
+    replace: '(0,R.gn)(this,tg,"f").update(e,!!window.ApexMusic?.allowed("race"),(0,R.gn)(this,eg,"f"))',
+  },
+  {
+    // the music's on/off is the player's (apex-music.js, the home screen's "Now playing")
+    name: 'music on/off from the player',
+    find: 'get isMusicEnabled(){return(0,R.gn)(this,Vh,"f")&&',
+    replace: 'get isMusicEnabled(){return(window.ApexMusic?window.ApexMusic.enabled():(0,R.gn)(this,Vh,"f"))&&',
+  },
+  {
+    // ... so the bottom bar's "Music: On/Off" button goes (made, never shown)
+    name: 'no Music button in the bottom bar',
+    find: '(0,R.gn)(this,Fh,"f").appendChild(C),(0,R.gn)(this,Wh,"f").push(C),_();',
+    replace: '_();',
   },
 
   // ---------------------------------------------------------------- account (apex-account.js)
@@ -1208,6 +1254,23 @@ const patches = [
     find: 'o.multiply((new c.PTz).setFromAxisAngle(new c.Pq0(1,0,0),(0,l.gn)(this,pe,"f")[i])),',
     replace: 'o.multiply((new c.PTz).setFromAxisAngle(new c.Pq0(1,0,0),(0,l.gn)(this,pe,"f")[i])),(0,l.gn)(this,xe,"f")[i].apxTurn&&o.multiply((new c.PTz).setFromAxisAngle(new c.Pq0(0,1,0),Math.PI)),',
   },
+  // ---------------------------------------------------------------- credits in place of "Terms & Privacy"
+  {
+    name: 'menu: the Credits button replaces Terms & Privacy',
+    find: 'I.innerHTML=\'<img src="images/gavel.svg">\',I.appendChild(document.createTextNode(" "+t.get("Terms & Privacy")))',
+    replace: 'I.innerHTML=\'<img src="images/helmet.svg">\',I.appendChild(document.createTextNode(" "+(' + FRENCH + '?"Remerciements":"Credits")))',
+  },
+  {
+    name: 'credits screen: title and people',
+    find: 'a.textContent=t.get("Terms & Privacy"),(0,R.gn)(this,sh,"f").appendChild(a);const s=document.createElement("div");s.className="container",(0,R.gn)(this,sh,"f").appendChild(s);',
+    replace: 'a.textContent=' + FRENCH + '?"Remerciements":"Credits",(0,R.gn)(this,sh,"f").appendChild(a);const s=document.createElement("div");s.className="container",(0,R.gn)(this,sh,"f").appendChild(s);'
+      + JSON.stringify(CREDITS) + '.forEach((([apexName,apexFr,apexEn,apexIcon])=>{const e=document.createElement("div");e.className="box apex-credit",s.appendChild(e);const t=document.createElement("img");t.className="icon",t.src="images/"+apexIcon+".svg",e.appendChild(t);const n=document.createElement("h3");n.textContent=apexName,e.appendChild(n);const i=document.createElement("p");i.textContent=' + FRENCH + '?apexFr:apexEn,e.appendChild(i)}));if(0){',
+  },
+  {
+    name: 'credits screen: the game\'s terms boxes are left out',
+    find: 'i.appendChild(o)}const g=document.createElement("div");g.className="button-bar"',
+    replace: 'i.appendChild(o)}}const g=document.createElement("div");g.className="button-bar"',
+  },
 ];
 
 function applyPatches(file, patches) {
@@ -1233,9 +1296,9 @@ const workerPatches = [
   },
   // ---- car against car (apex-collide.js)
   {
-    name: 'collision and gravel code are loaded next to the physics',
+    name: 'collision and gravel code are loaded next to the physics (renamed goofytrack_physics by build.js)',
     find: 'importScripts("lib/polytrack_physics.js");',
-    replace: 'importScripts("lib/polytrack_physics.js","apex-collide.js","apex-sand.js","apex-endurance.js");',
+    replace: 'importScripts("lib/goofytrack_physics.js","apex-collide.js","apex-sand.js","apex-endurance.js");',
   },
   {
     name: 'the worker receives the other cars from the page',
@@ -1313,6 +1376,12 @@ const editorPatches = [
 // and flag are the profile card's (apex-account.js), and so is switching profile.
 const LIVERY = 'window.ApexLivery';
 const garagePatches = [
+  {
+    // "SPACING OUT" in the garage: the game kept the music off there
+    name: 'music in the garage',
+    find: '(0,i.gn)(this,we,"f").update(t,!1,(0,i.gn)(this,Ge,"f"))',
+    replace: '(0,i.gn)(this,we,"f").update(t,!!window.ApexMusic?.allowed("garage"),(0,i.gn)(this,Ge,"f"))',
+  },
   {
     name: 'garage Save saves the car, without the name and flag window',
     find: 'v.addEventListener("click",(()=>{a.playUIClick(),(0,i.gn)(this,jn,"f").classList.add("hidden"),(0,i.gn)(this,Wn,"m",he).call(this,(0,i.gn)(this,ne,"f"),(0,i.gn)(this,ie,"f"),(0,i.gn)(this,se,"f"),(()=>{(0,i.gn)(this,jn,"f").classList.remove("hidden"),(0,i.gn)(this,Wn,"m",pe).call(this)}))}))',

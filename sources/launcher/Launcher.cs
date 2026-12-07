@@ -14,6 +14,9 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Security.Cryptography;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -323,13 +326,20 @@ class Launcher : Form {
       Fail("Le lanceur doit rester dans le dossier GoofyTrack, à côté du dossier sources.");
       return;
     }
-    if (!HasNode()) {
-      Fail("Node.js est introuvable : installez-le depuis nodejs.org puis rouvrez le lanceur.");
-      if (MessageBox.Show(this, "GoofyTrack a besoin de Node.js (version 18 ou plus récente) pour s'installer et se mettre à jour.\n\nOuvrir nodejs.org ?", "GoofyTrack", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-        Process.Start("https://nodejs.org");
-      return;
-    }
-    Refresh(null);
+    if (FindNode()) { Refresh(null); return; }
+    // no Node.js on this PC: a copy of our own, for GoofyTrack only (nothing is installed on the system)
+    SetBusy(true, "Téléchargement de Node.js…");
+    var thread = new Thread(() => {
+      string error = null;
+      try { DownloadNode(); } catch (Exception e) { error = e.Message; }
+      Ui(() => {
+        SetBusy(false, null);
+        if (error == null && FindNode()) { Refresh(null); return; }
+        Fail("Node.js n'a pas pu être téléchargé" + (error != null ? " (" + error + ")" : "") + ". Vérifiez la connexion puis rouvrez le lanceur.");
+      });
+    });
+    thread.IsBackground = true;
+    thread.Start();
   }
 
   void Fail(string message) {
@@ -340,12 +350,63 @@ class Launcher : Form {
     Invalidate();
   }
 
-  static bool HasNode() {
+  // ---------------------------------------------------------------- Node.js, which runs the scripts of sources/
+  // The one installed on the PC (version 18 or later), or else a copy of node.exe the launcher downloads from nodejs.org
+  // into sources\runtime, checked against the release's SHA-256 sums (2.29: no need to install Node.js).
+  const string NODE_VERSION = "v22.23.5";
+  string nodeExe = "node";
+  string LocalNode { get { return Path.Combine(root, "sources", "runtime", "node.exe"); } }
+
+  bool FindNode() {
+    foreach (var exe in new[] { "node", LocalNode }) {
+      if (exe != "node" && !File.Exists(exe)) continue;
+      if (NodeMajor(exe) >= 18) { nodeExe = exe; return true; }
+    }
+    return false;
+  }
+
+  // the major version of a Node.js ("v22.23.5" -> 22), 0 if it does not run
+  static int NodeMajor(string exe) {
     try {
-      var p = Process.Start(new ProcessStartInfo("node", "--version") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true });
+      var p = Process.Start(new ProcessStartInfo(exe, "--version") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true });
+      var version = p.StandardOutput.ReadToEnd().Trim();
       p.WaitForExit(10000);
-      return p.ExitCode == 0;
-    } catch { return false; }
+      int major;
+      return p.ExitCode == 0 && version.StartsWith("v") && int.TryParse(version.Substring(1).Split('.')[0], out major) ? major : 0;
+    } catch { return 0; }
+  }
+
+  void DownloadNode() {
+    if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows 64 bits requis");
+    var cpu = Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432") ?? Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "";
+    string name = "node-" + NODE_VERSION + "-win-" + (cpu.ToUpperInvariant() == "ARM64" ? "arm64" : "x64"), zip = name + ".zip";
+    string url = "https://nodejs.org/dist/" + NODE_VERSION + "/";
+    ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+    using (var web = new WebClient()) {
+      web.Headers[HttpRequestHeader.UserAgent] = "GoofyTrack-launcher";
+      string expected = null;
+      foreach (var line in web.DownloadString(url + "SHASUMS256.txt").Split('\n')) {
+        var parts = line.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 2 && parts[1] == zip) expected = parts[0].ToLowerInvariant();
+      }
+      if (expected == null) throw new Exception(zip + " absent des sommes SHA-256");
+      Ui(() => Log("Téléchargement de Node.js " + NODE_VERSION + " (" + zip + "), utilisé seulement par GoofyTrack…"));
+      var data = web.DownloadData(url + zip);
+      string actual;
+      using (var sha = SHA256.Create()) actual = BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+      if (actual != expected) throw new Exception("le fichier téléchargé ne correspond pas à la release de Node.js");
+      // only node.exe is needed (npm and the rest of the archive are not)
+      using (var archive = new ZipArchive(new MemoryStream(data))) {
+        var entry = archive.GetEntry(name + "/node.exe");
+        if (entry == null) throw new Exception("node.exe absent de " + zip);
+        Directory.CreateDirectory(Path.GetDirectoryName(LocalNode));
+        var part = LocalNode + ".part";
+        using (var input = entry.Open()) using (var output = File.Create(part)) input.CopyTo(output);
+        if (File.Exists(LocalNode)) File.Delete(LocalNode);
+        File.Move(part, LocalNode);
+      }
+    }
+    Ui(() => Log("Node.js prêt : sources\\runtime\\node.exe"));
   }
 
   // Asks update.js where things stand, then sets the actions
@@ -399,10 +460,8 @@ class Launcher : Form {
 
   void MainAction() {
     if (B("hasGame")) { if (GameClosed()) RunUpdate(new string[0]); return; }
-    // a PolyTrack install next to the folder is copied (no download); none: the game is downloaded (polytrack.js)
-    string folder = S("polyTrack");
-    if (folder != null) Log("PolyTrack : " + folder);
-    RunUpdate(folder != null ? new[] { folder } : new string[0]);
+    // the game is built from this folder (only the app runtime, Electron, is downloaded: goofytrack_core.js)
+    RunUpdate(new string[0]);
   }
 
   void RunUpdate(string[] extra) {
@@ -459,7 +518,7 @@ class Launcher : Form {
   void RunNode(string[] args, Action<string> onLine, bool showErrors, Action<int> done) {
     var quoted = new StringBuilder();
     foreach (var a in args) quoted.Append(quoted.Length > 0 ? " " : "").Append('"').Append(a.TrimEnd('\\')).Append('"');
-    var info = new ProcessStartInfo("node", quoted.ToString()) {
+    var info = new ProcessStartInfo(nodeExe, quoted.ToString()) {
       WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
       RedirectStandardOutput = true, RedirectStandardError = true,
       StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false),

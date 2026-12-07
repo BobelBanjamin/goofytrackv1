@@ -1,8 +1,7 @@
-// Leaderboards of the tracks shipped with the mod (Killer Loop, Monaco GP...).
-//
-// These tracks do not exist on the PolyTrack servers, so the game sends their records here instead
-// (see patch_bundle.js, "mod track leaderboards"). The four requests speak the same format as the
-// official server, so the game's own leaderboard screen shows them unchanged:
+// The leaderboards of the game: the tracks shipped with the mod (Killer Loop, Monaco GP...) and, since 2.29, the
+// official tracks too. The game sends every record here (see patch_bundle.js, "leaderboards"), never to PolyTrack's
+// server. The four requests speak the same format as PolyTrack's server, so the game's own leaderboard screen shows
+// them unchanged:
 //
 //   GET  /leaderboard?trackId=&skip=&amount=&userTokenHash=     a page of the board, and the player's own entry
 //   GET  /leaderboardUserEntry?trackId=&userTokenHash=          the player's own entry, or null
@@ -11,11 +10,15 @@
 //
 // The car shown on a record is the one it was set with: a slower run refreshes the name and flag, not the car.
 //
-// The official boards show the player's car of the moment instead, so the game also sends here the car of each
-// run it uploads to PolyTrack, and swaps it in on the boards it shows when the time is the one it was set with:
+// Builds up to 2.28 sent their official records to PolyTrack, and only the car of each run here, to show it on those
+// boards. Kept for them until everyone runs 2.29:
 //
 //   POST /carStyle      userToken, userTokenHash, trackId, frames, carStyle      the car of a run on an official board
 //   GET  /carStyles?trackId=&users=hash1,hash2                                    { hash: [frames, carStyle] }
+//
+// Only the game's tracks and the mod's circuits have a board (knownTrack): a record on another track (one made in the
+// editor) is refused and stays in the player's game. Coins for a personal best (onRecord), the best place on the
+// profile cards and the podium badges only count the mod's own circuits (modTrack), as before the official boards came here.
 //
 // One entry per player and track: their best time. A player is known by the hash of their PolyTrack
 // token (the same public id as on the official boards). That hash is public, so a record is only
@@ -30,7 +33,6 @@ const crypto = require('crypto');
 const MAX_FRAMES = 6e6;                 // the game's own limit is 100 minutes
 const MAX_RECORDING = 10000;            // characters, as in the game
 const MAX_ENTRIES_PER_TRACK = 1000;
-const MAX_TRACKS = 200;
 const MAX_STYLES = 50000;               // cars of official records kept, all tracks together
 const MAX_STYLE_USERS = 100;            // players asked about at once
 const FIRST_ID = 8e15;                  // far above the official record ids: the game tells them apart by value
@@ -53,7 +55,7 @@ const sha256 = text => crypto.createHash('sha256').update(text).digest('hex');
 const HEX64 = /^[0-9a-f]{64}$/;
 
 function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = process.env.GIST_ID,
-  file = process.env.RECORDS_FILE || path.join(__dirname, 'records.json'), log = console.log, onRecord = () => {} } = {}) {
+  file = process.env.RECORDS_FILE || path.join(__dirname, 'records.json'), log = console.log, onRecord = () => {}, knownTrack = () => true, modTrack = () => true } = {}) {
   // tracks: trackId -> [{ id, userId, nickname, countryCode, carStyle, frames, recording, time }]
   // keys:   userId -> sha256(secret)
   // styles: trackId -> userId -> [frames, carStyle], the car of each player's best run on the official boards
@@ -181,12 +183,10 @@ function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = proces
     if (anonymous(nickname)) return [400, 'anonymous'];
     if (countryCode != null && !/^[a-z]{2}$/i.test(countryCode)) return [400, 'bad country'];
 
+    if (!knownTrack(trackId)) return [404, 'no board for this track'];
     if (!signedBy(userId, secret)) return [403, 'wrong token'];
 
-    if (!Object.prototype.hasOwnProperty.call(data.tracks, trackId)) {
-      if (Object.keys(data.tracks).length >= MAX_TRACKS) return [507, 'too many tracks'];
-      data.tracks[trackId] = [];
-    }
+    if (!Object.prototype.hasOwnProperty.call(data.tracks, trackId)) data.tracks[trackId] = [];
     const entries = data.tracks[trackId];
     const previousPosition = positionOf(entries, userId);
     const old = entries.find(e => e.userId === userId);
@@ -208,7 +208,7 @@ function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = proces
     if (entries.length > MAX_ENTRIES_PER_TRACK) entries.length = MAX_ENTRIES_PER_TRACK;
     scheduleSave();
     log(`records: ${nickname} ${frames} ms on ${trackId.slice(0, 8)} (P${positionOf(entries, userId)})`);
-    try { onRecord(userId, trackId); } catch (e) { console.error('records: onRecord', e); }   // a personal best: coins (economy.js)
+    if (modTrack(trackId)) try { onRecord(userId, trackId); } catch (e) { console.error('records: onRecord', e); }   // a personal best: coins (economy.js)
     return [200, { uploadId: entry.id, previousPosition, newPosition: positionOf(entries, userId) }];
   }
 
@@ -243,6 +243,7 @@ function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = proces
     if (!HEX64.test(trackId || '') || !HEX64.test(userId || '') || !HEX64.test(secret || '')) return [400, 'bad request'];
     if (!Number.isSafeInteger(frames) || frames <= 0 || frames > MAX_FRAMES) return [400, 'bad frames'];
     if (typeof carStyle !== 'string' || carStyle === '' || carStyle.length > 200) return [400, 'bad car'];
+    if (!knownTrack(trackId)) return [404, 'no board for this track'];
     if (!signedBy(userId, secret)) return [403, 'wrong token'];
     const cars = Object.prototype.hasOwnProperty.call(data.styles, trackId) ? data.styles[trackId] : null;
     const old = cars && Object.prototype.hasOwnProperty.call(cars, userId) ? cars[userId] : null;
@@ -295,6 +296,7 @@ function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = proces
   function bestOf(userId, preferred) {
     let best = null;
     for (const [trackId, entries] of Object.entries(data.tracks)) {
+      if (!modTrack(trackId)) continue;
       const position = positionOf(entries, userId);
       if (position > 0 && (best == null || position < best.position || (position === best.position && trackId === preferred))) best = { position, trackId };
     }
@@ -304,7 +306,7 @@ function createRecords({ githubToken = process.env.GITHUB_TOKEN, gistId = proces
   // the mod's circuits where a player is on the podium: [{ trackId, position: 1..3 }], first places first
   // (their P1, P2 and P3 badges, accounts.js)
   function podiumOf(userId) {
-    return Object.entries(data.tracks).map(([trackId, entries]) => ({ trackId, position: positionOf(entries, userId) }))
+    return Object.entries(data.tracks).filter(([trackId]) => modTrack(trackId)).map(([trackId, entries]) => ({ trackId, position: positionOf(entries, userId) }))
       .filter(p => p.position >= 1 && p.position <= 3).sort((a, b) => a.position - b.position);
   }
 

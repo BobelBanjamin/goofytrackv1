@@ -375,7 +375,8 @@
     leaveVisit();
   }, true);
   const visitStyle = document.createElement('style');
-  visitStyle.textContent = '#ui.apex-garage-visit .customization-ui > .top,'
+  visitStyle.textContent = '#ui .customization-ui > .top > .apx-hidden-save{display:none!important}'
+    + '#ui.apex-garage-visit .customization-ui > .top,'
     + '#ui.apex-garage-visit .customization-ui > .profile-button-container,'
     + '#ui.apex-garage-visit .customization-ui > .save-message,'
     + '#ui.apex-garage-visit .customization-ui > .customization-panel-ui{display:none!important}'
@@ -497,6 +498,7 @@
     garage.save();
     garage.parked();
     close();
+    historyStart();                    // another livery: its own history
   }
 
   const NAME_LENGTH = 24;
@@ -633,14 +635,107 @@
     return true;
   }
 
+  // ---------------------------------------------------------------- saved as it is made, undo and redo (2.29)
+  // While the garage is open (not a visit nor a showcase) the car is watched: once a change has settled (SETTLE ms
+  // with no other, so a colour dragged is one step) it is saved (the garage's own Save, its "Car saved!" shown) and
+  // kept in the history. Annuler / Remettre, in the garage's top bar (and Ctrl+Z / Ctrl+Y), walk that history, each
+  // step saved too. Picking another livery starts a new history.
+  const SETTLE = 700, HISTORY = 60;
+  let history = null;                  // { steps: [styles], at, pending, since, undo, redo } while the garage is up
+  function historyStart() {
+    if (garage == null) { history = null; return; }
+    let now = null;
+    try { now = garage.get(); } catch (e) { /* not built yet */ }
+    history = { steps: now == null ? [] : [now], at: now == null ? -1 : 0, pending: null, since: 0, undo: history?.undo, redo: history?.redo };
+    historyButtons();
+  }
+  const historyOn = () => garage != null && history != null && (viewing == null) && document.querySelector('#ui .customization-ui') != null;
+  function historyTick() {
+    if (!historyOn()) return;
+    if (history.undo == null || !history.undo.isConnected) historyButtons();
+    let now;
+    try { now = garage.get(); } catch (e) { return; }
+    if (history.at < 0) { history.steps = [now]; history.at = 0; historyButtons(); return; }
+    if (now === history.steps[history.at]) {
+      history.pending = null;
+      if (garage.dirty()) garage.save();     // back to the step kept (a colour put back as it was): saved as it is
+      return;
+    }
+    if (now !== history.pending) { history.pending = now; history.since = performance.now(); return; }
+    if (performance.now() - history.since < SETTLE) return;
+    // settled: a new step (the steps undone before it are dropped), saved
+    history.steps.splice(history.at + 1);
+    history.steps.push(now);
+    if (history.steps.length > HISTORY) history.steps.shift();
+    history.at = history.steps.length - 1;
+    history.pending = null;
+    garage.save();
+    historyButtons();
+  }
+  function historyGo(by) {
+    if (!historyOn()) return;
+    const to = history.at + by;
+    if (to < 0 || to >= history.steps.length) return;
+    garage.click();
+    history.at = to;
+    history.pending = null;
+    garage.set(history.steps[to]);
+    garage.save();
+    historyButtons();
+  }
+  // the two buttons, after the garage's own (Exit, Save, Default)
+  function historyButtons() {
+    if (history == null) return;
+    const top = document.querySelector('#ui .customization-ui > .top');
+    if (top == null) return;
+    // the garage's own Save: of no use any more (saved as it is made, "Car saved!" shown at the bottom)
+    top.querySelector(':scope > button > img[src$="save.svg"]')?.parentElement.classList.add('apx-hidden-save');
+    const make =(cls, icon, label, title, by) => {
+      let b = top.querySelector(':scope > .' + cls);
+      if (b == null) {
+        b = document.createElement('button');
+        b.className = 'button ' + cls;
+        b.innerHTML = `<img class="button-icon" src="images/${icon}.svg"> `;
+        b.append(document.createTextNode(label));
+        b.title = title;
+        b.addEventListener('click', () => historyGo(by));
+        const right = top.querySelector(':scope > .button.right');
+        right ? top.insertBefore(b, right) : top.appendChild(b);
+      }
+      return b;
+    };
+    history.undo = make('apx-undo', 'undo', tr('Annuler', 'Undo'), tr('Annuler la dernière modification (Ctrl+Z)', 'Undo the last change (Ctrl+Z)'), -1);
+    history.redo = make('apx-redo', 'redo', tr('Remettre', 'Redo'), tr('Remettre la modification annulée (Ctrl+Y)', 'Redo the change undone (Ctrl+Y)'), 1);
+    history.undo.disabled = !(history.at > 0);
+    history.redo.disabled = !(history.at >= 0 && history.at < history.steps.length - 1);
+  }
+  setInterval(historyTick, 150);
+  // leaving (Exit, Escape) right after a change: saved first, so the garage asks nothing
+  const flush = () => { if (historyOn() && garage.dirty()) { garage.save(); history.pending = null; } };
+  document.addEventListener('click', event => {
+    if (event.target?.closest?.('#ui .customization-ui > .top > button:first-child')) flush();
+  }, true);
+  window.addEventListener('keydown', event => { if (event.code === 'Escape' && !document.querySelector('#ui .livery-ui')) flush(); }, true);
+  window.addEventListener('keydown', event => {
+    if (!historyOn() || !(event.ctrlKey || event.metaKey) || event.altKey || event.target?.closest?.('input, textarea')) return;
+    const key = event.key.toLowerCase();
+    const by = key === 'z' ? (event.shiftKey ? 1 : -1) : key === 'y' ? 1 : 0;
+    if (by === 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    historyGo(by);
+  }, true);
+
   window.ApexLivery = {
     // the car being driven, every frame (patch_bundle.js): F3 works while it is fresh
     drivingCar(car) { liveCar = car; liveSeen = performance.now(); },
     garage(api) {
       garage = api;
-      if (api == null) { close(); wingPanel = null; return; }
+      if (api == null) { close(); wingPanel = null; history = null; return; }
       entry();
       if (viewing != null && !viewing.showcase) try { api.show(viewing.style); } catch (e) { console.warn('GoofyTrack garage: the visited car', e); }
+      history = null;
+      setTimeout(historyStart, 0);     // once the garage's interface is up
     },
     open,
     label: () => tr('Livrées', 'Liveries'),

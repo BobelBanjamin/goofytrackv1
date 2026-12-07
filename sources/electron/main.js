@@ -1,13 +1,36 @@
-// GoofyTrack's desktop app (Electron main process): the game's window. Our own, in place of the one of the PolyTrack
-// desktop app, which it behaves like (build.js puts it in resources/app/electron/, polytrack.js in the archive it makes):
-// one instance, full screen (F11 or Alt+Enter), links to kodub.com opened in the browser, the PolyTrack servers
-// spoken to as the desktop app does. Unlike it, the page may reload itself (PolyTrack's desktop app blocks that too).
+// GoofyTrack's desktop app (Electron main process): the game's window (build.js puts it in resources/app/electron/):
+// one instance, full screen (F11 or Alt+Enter), links to kodub.com opened in the browser. The page may reload itself.
+// The game only speaks to the GoofyTrack server (server/), which answers any origin.
 //
-// The app's name stays "PolyTrack" (package.json, productName): the saves, in the profile Electron keeps under that
-// name (%APPDATA%\PolyTrack, ~/Library/Application Support/PolyTrack), are those of the players' PolyTrack.
-const { app, BrowserWindow, session, shell, ipcMain } = require('electron');
+// The app is named "GoofyTrack": its saves (times, tracks, settings, the
+// PolyTrack token the account and the records sign with) are in its own profile, %APPDATA%\GoofyTrack
+// (~/Library/Application Support/GoofyTrack). Installs up to 2.28 kept them in the profile of PolyTrack: the first
+// launch copies that one (PolyTrack's own saves stay where they are, for PolyTrack).
+const { app, BrowserWindow, shell, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+app.setName('GoofyTrack');
+{
+  const profile = path.join(app.getPath('appData'), 'GoofyTrack');
+  const old = path.join(app.getPath('appData'), 'PolyTrack');
+  if (!fs.existsSync(profile) && fs.existsSync(old)) {
+    const copy = profile + '.copying';
+    try {
+      fs.rmSync(copy, { recursive: true, force: true });
+      // not the locks of a PolyTrack that would be running (its storage is copied as it was last written)
+      fs.cpSync(old, copy, { recursive: true, filter: file => !/^(Singleton|lockfile$|LOCK$)/.test(path.basename(file)) });
+      fs.renameSync(copy, profile);
+    } catch (e) {
+      // copy failed (disk full, file in use…): this time the game plays on the old profile, the copy is tried again next time
+      console.log('GoofyTrack: could not copy the PolyTrack profile: ' + e.message);
+      fs.rmSync(copy, { recursive: true, force: true });
+    }
+    app.setPath('userData', fs.existsSync(profile) ? profile : old);
+  } else {
+    app.setPath('userData', profile);
+  }
+}
 
 let win = null;
 
@@ -72,10 +95,5 @@ app.whenReady().then(() => {
   win.webContents.on('will-prevent-unload', e => e.preventDefault());
   win.on('enter-full-screen', () => win.webContents.send('fullscreen-change', true));
   win.on('leave-full-screen', () => win.webContents.send('fullscreen-change', false));
-  // the PolyTrack servers (official leaderboards, profiles) answer the desktop app's origin
-  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['<all_urls>'] }, (details, callback) => {
-    details.requestHeaders.Origin = 'https://app-polytrack-desktop.kodub.com';
-    callback({ requestHeaders: details.requestHeaders });
-  });
   win.loadFile(path.join(__dirname, '..', 'index.html'));
 });

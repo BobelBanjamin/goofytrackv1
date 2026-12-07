@@ -1,49 +1,39 @@
-// Builds GoofyTrack: the game in the GoofyTrack folder, above this one (GoofyTrack.exe, or GoofyTrack.app on macOS),
-// made from PolyTrack 0.6.3.
+// Builds GoofyTrack: the game in the GoofyTrack folder, above this one (GoofyTrack.exe, or GoofyTrack.app on macOS).
 //
-//   node sources/build.js ["C:\path\to\PolyTrack-v0.6.3-win32-x64"]     (or the launcher's "Reconstruire")
-//   node sources/build.js ["/path/to/PolyTrack.app"]                     (macOS)
+//   node sources/build.js                  (or the launcher's "Reconstruire")
 //
-// First run: the game is downloaded into the GoofyTrack folder (polytrack.js: Electron from GitHub, PolyTrack 0.6.3 from
-// Kodub's web version), or copied from a PolyTrack install given or found next to it (setup.js), then its archive (resources/app.asar, inside the app on
-// macOS) is set aside as app.asar.original and unpacked into resources/app, which the game loads instead. Every run rebuilds
-// the modified files from the pristine archive, so it is safe to run again after editing the code.
+// Everything the game is made of is in this folder: its base files (game/, from PolyTrack 0.6.3, distributed with
+// Kodub's agreement) and the mod. Only the app runtime is downloaded, the first time: Electron, from its official GitHub
+// release (goofytrack_core.js). The game goes to resources/app, which the app loads. Every run rebuilds the modified
+// files from game/, so it is safe to run again after editing the code.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const { GAME, EXE, ARCHIVE, ARCHIVE_BACKUP, APP, ORIGINALS, SUPPORTED_VERSION, MOD_NAME, MOD_VERSION, SERVER_URL, EDITOR_CHUNK, GARAGE_CHUNK, GITHUB_REPO } = require('./config');
-const asar = require('./asar');
+const { GAME, EXE, ARCHIVE, ARCHIVE_BACKUP, APP, GAME_FILES, ORIGINALS, MOD_NAME, MOD_VERSION, SERVER_URL, EDITOR_CHUNK, GARAGE_CHUNK, GITHUB_REPO } = require('./config');
 const setup = require('./setup');
 const layout = require('./layout');
 
 // The files the layout of 2.17 and older left at the top of the folder (layout.js)
 layout.tidy();
 
-// 0. The game itself, the first time: copied from a PolyTrack install given or found next to the folder, else
-// downloaded (its progress shown as it goes)
+// 0. The app (Electron), the first time: downloaded from GitHub (its progress shown as it goes)
 if (!fs.existsSync(EXE)) {
-  const source = process.argv[2] || setup.findPolyTrack();
-  if (source) setup.setup(source);
-}
-if (!fs.existsSync(EXE) || (!fs.existsSync(ARCHIVE_BACKUP) && !fs.existsSync(ARCHIVE))) {
-  try { execFileSync(process.execPath, [path.join(__dirname, 'polytrack.js')], { stdio: 'inherit' }); }
+  try { execFileSync(process.execPath, [path.join(__dirname, 'goofytrack_core.js')], { stdio: 'inherit' }); }
   catch { console.error(`${path.basename(EXE)} could not be installed in ${GAME} (see above)`); process.exit(1); }
 }
 
-// 1. Set the original archive aside (first install only; polytrack.js writes it there itself)
-if (!fs.existsSync(ARCHIVE_BACKUP)) {
-  fs.renameSync(ARCHIVE, ARCHIVE_BACKUP);
-  console.log('Original game archive kept as resources/app.asar.original');
-}
-const version = JSON.parse(asar.readFile(ARCHIVE_BACKUP, 'package.json').toString('utf8')).version;
-if (version !== SUPPORTED_VERSION) console.warn(`Warning: this mod targets PolyTrack ${SUPPORTED_VERSION}, found ${version}. The code patches will most likely not apply.`);
+// 1. The game's base files, copied over resources/app (the mod's files already there are kept, then rebuilt below).
+// An archive next to it would be loaded instead: the PolyTrack one installs up to 2.28 kept goes.
+for (const archive of [ARCHIVE, ARCHIVE_BACKUP]) if (fs.existsSync(archive)) { fs.rmSync(archive, { force: true }); console.log(`Removed ${path.basename(archive)} (no longer used)`); }
+for (const old of [path.join(APP, 'lib', 'polytrack_physics.js'), path.join(APP, 'polytrack_physics.wasm')]) fs.rmSync(old, { force: true });
+fs.cpSync(GAME_FILES, APP, { recursive: true, force: true });
+fs.writeFileSync(path.join(APP, 'package.json'), JSON.stringify({ name: 'goofytrack', productName: MOD_NAME, version: MOD_VERSION, private: true, main: 'electron/main.js' }, null, 2) + '\n');
 
-// 2. Unpack the game (first install only), and keep pristine copies of the files the build transforms
-if (!fs.existsSync(APP)) console.log(`Unpacked ${asar.extractAll(ARCHIVE_BACKUP, APP)} game files into resources/app`);
+// 2. Copies of the files the build transforms
 fs.mkdirSync(ORIGINALS, { recursive: true });
 for (const [inner, name] of [['models/car.glb', 'car.glb'], ['main.bundle.js', 'main.bundle.js'], ['simulation_worker.bundle.js', 'simulation_worker.bundle.js'], [EDITOR_CHUNK, EDITOR_CHUNK], [GARAGE_CHUNK, GARAGE_CHUNK], ['index.html', 'index.html']])
-  fs.writeFileSync(path.join(ORIGINALS, name), asar.readFile(ARCHIVE_BACKUP, inner));
+  fs.copyFileSync(path.join(GAME_FILES, inner), path.join(ORIGINALS, name));
 
 // 3. Build
 const run = script => process.stdout.write(execFileSync(process.execPath, [path.join(__dirname, script)], { encoding: 'utf8', env: process.env }));
@@ -53,7 +43,7 @@ run('patch_bundle.js');
 
 // The mod's scripts, loaded before the game in this order (the game calls into them from the hooks of patch_bundle.js)
 // (the account first: it watches the storage from the start)
-const MOD_SCRIPTS = ['apex-account.js', 'apex-gfx.js', 'apex-hud.js', 'apex-records.js', 'apex-monaco.js', 'apex-town.js', 'apex-scenery.js', 'apex-collide.js', 'apex-show.js', 'apex-spectate.js', 'apex-endurance.js', 'apex-room.js', 'apex-tournament.js', 'apex-lobby.js', 'apex-notes.js', 'apex-update.js', 'apex-rarity.js', 'apex-livery.js', 'apex-gearbox.js', 'apex-rankings.js', 'apex-economy.js'];
+const MOD_SCRIPTS = ['apex-account.js', 'apex-gfx.js', 'apex-hud.js', 'apex-records.js', 'apex-monaco.js', 'apex-town.js', 'apex-scenery.js', 'apex-collide.js', 'apex-show.js', 'apex-spectate.js', 'apex-endurance.js', 'apex-room.js', 'apex-tournament.js', 'apex-lobby.js', 'apex-notes.js', 'apex-update.js', 'apex-rarity.js', 'apex-livery.js', 'apex-gearbox.js', 'apex-rankings.js', 'apex-economy.js', 'apex-music.js'];
 for (const file of MOD_SCRIPTS) fs.copyFileSync(path.join(__dirname, file), path.join(APP, file));
 // The account keeps its save on our server, whose address it is handed in front of its script, with the mod's
 // tracks (the profile card counts the circuits finished and asks the server for their boards; the P1 badges
@@ -69,6 +59,12 @@ const weeklyTracks = [...gameTracks, ...require('./tracks').map(t => t.id)];
 let weeklyKept = null;
 try { weeklyKept = JSON.parse(fs.readFileSync(weeklyFile, 'utf8')); } catch {}
 if (JSON.stringify(weeklyKept) !== JSON.stringify(weeklyTracks)) fs.writeFileSync(weeklyFile, JSON.stringify(weeklyTracks, null, 1) + '\n');
+// The mod's own circuits among them: the ones whose records pay coins and give the podium badges (server/records.js)
+const modFile = path.join(__dirname, 'server', 'mod_tracks.json');
+const modTracks = require('./tracks').map(t => t.id);
+let modKept = null;
+try { modKept = JSON.parse(fs.readFileSync(modFile, 'utf8')); } catch {}
+if (JSON.stringify(modKept) !== JSON.stringify(modTracks)) fs.writeFileSync(modFile, JSON.stringify(modTracks, null, 1) + '\n');
 // The garage's items and their rarities (apex-rarity.js), for the crates the server draws (server/economy.js, 2.27): the
 // script run with a stand-in page, written like the tracks only when they change
 const rarityPage = { window: {}, navigator: { language: 'fr' }, document: { createElement: () => ({}), head: { appendChild() {} } } };
@@ -108,6 +104,9 @@ fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_music.mp3'), path.join
 fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_waiting.mp3'), path.join(APP, 'audio', 'goofytrack_waiting.mp3'));   // "WAITING" by Teknah (track selection menu)
 fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_garage.mp3'), path.join(APP, 'audio', 'goofytrack_garage.mp3'));   // "SPACING OUT" by Teknah (garage, car customization)
 fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_results.mp3'), path.join(APP, 'audio', 'goofytrack_results.mp3'));   // "RÉSULTATS" by Teknah (results, podium)
+fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_galactiv.mp3'), path.join(APP, 'audio', 'goofytrack_galactiv.mp3'));   // "GALACTIV" by Teknah (the menus, in turn with "Vroum Vroum")
+fs.copyFileSync(path.join(__dirname, 'audio', 'goofytrack_shop.mp3'), path.join(APP, 'audio', 'goofytrack_shop.mp3'));   // "EMPTY" by Teknah (the Boutique)
+fs.copyFileSync(path.join(__dirname, 'images', 'goofytrack_ost_cover.png'), path.join(APP, 'images', 'goofytrack_ost_cover.png'));   // the soundtrack's cover (apex-music.js, "Now playing")
 fs.copyFileSync(path.join(__dirname, 'audio', 'engine_mp4_7a.wav'), path.join(APP, 'audio', 'engine_mp4_7a.wav'));   // the MP4/7A body's V12 (tools/make_engine_sound.js)
 fs.copyFileSync(path.join(__dirname, 'audio', 'engine_r26.wav'), path.join(APP, 'audio', 'engine_r26.wav'));   // the R26 body's V8 (tools/make_engine_sound.js)
 fs.copyFileSync(path.join(__dirname, 'audio', 'engine_laguna.wav'), path.join(APP, 'audio', 'engine_laguna.wav'));   // the Laguna's V6 dCi (tools/make_engine_sound.js)
@@ -147,7 +146,7 @@ html = html.replace('<head>', `<head><title>${MOD_NAME}</title>`).replace(mainSc
 if (!html.includes('<body>')) throw new Error('index.html has no <body>');
 html = html.replace('<body>', () => '<body>' + fs.readFileSync(path.join(__dirname, 'apex-splash.html'), 'utf8').replace(/^<!--[\s\S]*?-->\s*/, ''));
 fs.writeFileSync(path.join(APP, 'index.html'), html);
-console.log(`${MOD_NAME} ${MOD_VERSION} installed: apex-theme.css, ${MOD_SCRIPTS.join(', ')}, goofytrack-logo.svg, goofytrack_music.mp3, goofytrack_waiting.mp3, goofytrack_garage.mp3, goofytrack_results.mp3, ` + require('./tracks').map(t => t.file).join(', '));
+console.log(`${MOD_NAME} ${MOD_VERSION} installed: apex-theme.css, ${MOD_SCRIPTS.join(', ')}, goofytrack-logo.svg, goofytrack_music.mp3, goofytrack_waiting.mp3, goofytrack_garage.mp3, goofytrack_results.mp3, goofytrack_galactiv.mp3, goofytrack_shop.mp3, ` + require('./tracks').map(t => t.file).join(', '));
 // The exe carries the version in its properties: refresh them when it changes (or could not be, the game being open)
 if (setup.exeVersion() !== setup.fullVersion(MOD_VERSION)) {
   try { setup.rebrand(MOD_VERSION); } catch { console.warn(`Could not update the version shown in ${path.basename(EXE)}'s properties (is the game running?)`); }

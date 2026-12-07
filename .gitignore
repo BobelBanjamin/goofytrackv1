@@ -1,6 +1,8 @@
 ﻿# Pristine game files extracted from your own install by build.js (never commit these)
 original/
 node_modules/
+# Node.js downloaded by the launcher when the PC has none (GoofyTrack Launcher)
+sources/runtime/
 sources/server/records.json
 sources/server/accounts.json
 sources/server/tournaments.json

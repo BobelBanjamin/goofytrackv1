@@ -1,8 +1,7 @@
 // Checks GitHub for a newer GoofyTrack, downloads it into the GoofyTrack folder and rebuilds the game (GoofyTrack.exe,
 // or GoofyTrack.app on macOS).
 //
-//   node sources/update.js [--play] [--check] [--status] [--force] ["C:\path\to\PolyTrack-v0.6.3-win32-x64"]
-//   (macOS: "/path/to/PolyTrack.app")
+//   node sources/update.js [--play] [--check] [--status] [--force]
 //
 //   --play    start the game afterwards (whether or not there was an update)
 //   --check   only say whether an update is available
@@ -16,15 +15,14 @@
 //   you have local changes).
 // - Folder downloaded as a ZIP: the latest release's source code is downloaded from GitHub (public repository,
 //   no account or token needed) and copied over the GoofyTrack folder (files you added are kept).
-// Then build.js runs if the game does not have this version yet. The very first time, the game is downloaded
-// (polytrack.js), or copied from a PolyTrack 0.6.3 install given as argument or found next to the folder.
+// Then build.js runs if the game does not have this version yet. The game's files are all in this folder; the very
+// first time, only the app runtime (Electron) is downloaded, from GitHub (goofytrack_core.js).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline/promises');
 const { execFileSync, spawn } = require('child_process');
 const { MAC, ROOT, EXE, installedVersion, GITHUB_REPO } = require('./config');
-const { findPolyTrack, isPolyTrack, polyTrackApp } = require('./setup');
 const layout = require('./layout');
 
 const REPO = GITHUB_REPO;
@@ -32,7 +30,6 @@ const LAUNCHER = path.join(ROOT, 'GoofyTrack Launcher.exe');   // Windows (macOS
 const SETTINGS = path.join(__dirname, 'update-settings.json');
 const OLD_SETTINGS = path.join(ROOT, 'update-settings.json');    // where 2.17 and older kept them
 const flags = new Set(process.argv.slice(2).filter(a => a.startsWith('--')));
-const polyTrackArg = process.argv.slice(2).find(a => !a.startsWith('--'));
 // Run by the launcher (no console): nothing can be asked, the launcher asks beforehand
 const interactive = !!process.stdin.isTTY;
 
@@ -50,13 +47,6 @@ const newer = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 
 let rl;
 const ask = async question => { rl ??= readline.createInterface({ input: process.stdin, output: process.stdout }); return (await rl.question(question)).trim(); };
 const fail = message => { console.error('\n' + message); process.exitCode = 1; };
-
-// A PolyTrack install the game can be copied from, the first time only; none: build.js downloads the game
-function knownSource(settings) {
-  if (polyTrackArg) return polyTrackApp(polyTrackArg) || path.resolve(polyTrackArg);
-  if (isPolyTrack(settings.game)) return settings.game;   // where older versions installed the mod
-  return findPolyTrack();
-}
 
 async function github(url, raw = false) {
   const res = await fetch(url, { headers: { 'User-Agent': 'GoofyTrack-updater', Accept: 'application/vnd.github+json' } });
@@ -137,8 +127,7 @@ function updateFromGit() {
 
 // What the launcher shows, as one line of JSON
 async function status(settings) {
-  const s = { hasGame: fs.existsSync(EXE), installed: installedVersion(), source: sourceVersion(), latest: null, updateAvailable: false, git: isGit(), polyTrack: null, gameRunning: gameRunning(), error: null };
-  if (!s.hasGame) s.polyTrack = knownSource(settings);
+  const s = { hasGame: fs.existsSync(EXE), installed: installedVersion(), source: sourceVersion(), latest: null, updateAvailable: false, git: isGit(), polyTrack: null /* read by launchers up to 2.28 */, gameRunning: gameRunning(), error: null };
   try {
     if (s.git) {
       git('fetch', '--quiet');
@@ -169,7 +158,7 @@ async function main() {
   }
   if (flags.has('--check')) return;
 
-  const fresh = !fs.existsSync(EXE), source = fresh ? knownSource(settings) : null;
+  const fresh = !fs.existsSync(EXE);
 
   const version = sourceVersion(), installed = installedVersion();
   if (fresh || installed !== version || flags.has('--force')) {
@@ -179,10 +168,9 @@ async function main() {
       await ask('GoofyTrack est ouvert : fermez le jeu puis appuyez sur Entrée.');
     }
     // a fresh process, so the build runs the scripts just downloaded
-    execFileSync(process.execPath, [path.join(__dirname, 'build.js'), ...(source ? [source] : [])], { stdio: 'inherit' });
-    if (source && 'game' in settings) { delete settings.game; saveSettings(settings); }
-    if (source) console.log(`\nLe jeu est maintenant dans le dossier GoofyTrack : ${EXE}\nL'ancien dossier de PolyTrack n'est plus utilisé par GoofyTrack.`);
-    else if (fresh) console.log(`\nLe jeu est installé dans le dossier GoofyTrack : ${EXE}`);
+    execFileSync(process.execPath, [path.join(__dirname, 'build.js')], { stdio: 'inherit' });
+    if ('game' in settings) { delete settings.game; saveSettings(settings); }   // where 2.17 and older found PolyTrack
+    if (fresh) console.log(`\nLe jeu est installé dans le dossier GoofyTrack : ${EXE}`);
   } else {
     console.log(`Le jeu a déjà GoofyTrack ${version}.`);
   }

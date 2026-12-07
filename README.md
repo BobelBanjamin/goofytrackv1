@@ -1,10 +1,10 @@
 # GoofyTrack
 
-Jeu de course pour Windows et macOS, construit sur [PolyTrack](https://www.kodub.com) 0.6.3. Tout tient dans ce dossier : le jeu (`GoofyTrack.exe`, ou `GoofyTrack.app` sur Mac) et son lanceur, qui l'installe et le met à jour.
+Jeu de course pour Windows et macOS, né de [PolyTrack](https://www.kodub.com) 0.6.3. Tout tient dans ce dossier : le jeu (`GoofyTrack.exe`, ou `GoofyTrack.app` sur Mac), tous ses fichiers et son lanceur, qui l'installe et le met à jour.
 
-> Projet de fan, non affilié à Kodub. Ce dépôt ne contient aucun fichier de PolyTrack : la première installation télécharge PolyTrack 0.6.3 depuis sa version web officielle (et Electron depuis GitHub), puis le transforme en GoofyTrack. Pas besoin d'installer PolyTrack.
+> GoofyTrack part des fichiers de PolyTrack 0.6.3, distribués ici avec l'accord de Kodub ([`sources/game/`](sources/game/)). Ils sont dans le dossier : la première installation ne télécharge que le moteur de l'application (Electron, depuis GitHub). Pas besoin d'installer PolyTrack.
 
-**Version actuelle : 2.28.1** 
+**Version actuelle : 2.29** 
 Le détail de chaque version est dans les [patch notes](sources/PATCHNOTES.md).
 
 ![Menu principal](sources/docs/menu.jpg)
@@ -98,13 +98,13 @@ Le détail de chaque version est dans [PATCHNOTES.md](sources/PATCHNOTES.md), et
 
 ## Installation
 
-Il faut [Node.js](https://nodejs.org) 18 ou plus récent, et une connexion internet pour la première installation (environ 150 Mo). Pas besoin de PolyTrack.
+Il faut une connexion internet pour la première installation (Electron, environ 130 Mo). Pas besoin de PolyTrack, ni d'installer Node.js : les scripts du jeu tournent avec [Node.js](https://nodejs.org), et si le PC n'en a pas (version 18 ou plus récente), le lanceur télécharge sa propre copie de Node.js depuis nodejs.org (environ 30 Mo, vérifiée avec les sommes SHA-256 de la release) dans `sources/runtime/`. Rien n'est installé sur le système.
 
 1. Téléchargez le code de la dernière release (ou `git clone https://github.com/galmichedany7-jpg/goofytrackv1.git GoofyTrack`).
 2. Ouvrez **`GoofyTrack Launcher.exe`** et cliquez sur **Installer** : le jeu se télécharge et se construit tout seul.
 3. Cliquez sur **Jouer** (ou lancez `GoofyTrack.exe`).
 
-En ligne de commande : `node sources/build.js`. Un PolyTrack 0.6.3 déjà installé peut servir à la place du téléchargement : `node sources/build.js "C:\chemin\vers\PolyTrack-v0.6.3-win32-x64"` (un dossier PolyTrack posé à côté du dossier GoofyTrack est aussi trouvé tout seul).
+En ligne de commande : `node sources/build.js`.
 
 ### Le lanceur
 
@@ -119,16 +119,16 @@ Il ne fait que lancer `sources/update.js` et `sources/build.js` avec Node.js, et
 
 ### Sur Mac
 
-Il faut Node.js, et internet pour la première installation. Pas besoin de PolyTrack.
+Il faut internet pour la première installation. Pas besoin de PolyTrack ni de Node.js : si le Mac n'en a pas, le lanceur télécharge sa propre copie de Node.js dans `sources/runtime/`.
 
 1. Téléchargez le code de la dernière release et décompressez-le.
 2. Double-cliquez sur **`GoofyTrack Launcher.command`** : il s'ouvre dans le Terminal et affiche le même menu que le lanceur Windows (Installer, Mettre à jour, Reconstruire, Jouer), à choisir en tapant son numéro. La première fois, macOS peut refuser de l'ouvrir car il vient d'Internet : faites un clic droit dessus > **Ouvrir**, puis confirmez.
-3. **Installer** télécharge le jeu et le construit. Une `PolyTrack.app` trouvée à côté du dossier GoofyTrack, dans Applications ou dans Téléchargements sert à la place du téléchargement.
+3. **Installer** télécharge le moteur de l'application (Electron) et construit le jeu.
 4. **Jouer** ouvre `GoofyTrack.app`, qui est dans le dossier GoofyTrack. Vous pouvez aussi l'ouvrir vous-même ou la mettre dans le Dock.
 
-L'application (Electron, ou `PolyTrack.app` copiée) devient `GoofyTrack.app`, avec le nom et l'icône de GoofyTrack. Modifier une app casse sa signature, que macOS vérifie à l'ouverture : à la fin de chaque build, `GoofyTrack.app` est donc signée à nouveau, pour votre Mac seulement (`codesign --sign -`), et la marque « téléchargé depuis Internet » est retirée. Il ne faut ni compte développeur Apple, ni rien installer d'autre.
+L'application (Electron) devient `GoofyTrack.app`, avec le nom et l'icône de GoofyTrack. Modifier une app casse sa signature, que macOS vérifie à l'ouverture : à la fin de chaque build, `GoofyTrack.app` est donc signée à nouveau, pour votre Mac seulement (`codesign --sign -`), et la marque « téléchargé depuis Internet » est retirée. Il ne faut ni compte développeur Apple, ni rien installer d'autre.
 
-Le menu est [`sources/launcher/menu.js`](sources/launcher/menu.js), que `GoofyTrack Launcher.command` lance avec Node.js. En ligne de commande : `node sources/build.js "/chemin/vers/PolyTrack.app"`.
+Le menu est [`sources/launcher/menu.js`](sources/launcher/menu.js), que `GoofyTrack Launcher.command` lance avec Node.js. En ligne de commande : `node sources/build.js`.
 
 ### Le dossier GoofyTrack
 
@@ -141,14 +141,11 @@ Dans l'explorateur (ou le Finder), on ne voit que deux choses :
 
 Le reste est masqué (attribut « caché » de Windows, ou de macOS avec `chflags hidden`, comme `.git`), y compris le lanceur de l'autre système, par [`sources/layout.js`](sources/layout.js) à chaque build : `sources/`, qui contient tout le code du mod, ses pistes, son serveur et ses outils (pour l'ouvrir, tapez `sources` au bout du chemin dans la barre d'adresse de l'explorateur, ou cochez **Affichage > Afficher > Éléments masqués**), les fichiers du jeu, qui doivent rester à côté de `GoofyTrack.exe` (`*.dll`, `*.pak`, `locales/`, `resources/`…), et quelques fichiers qui doivent être en haut du dépôt (`README.md`, `LICENSE`, `.gitignore`, `render.yaml`). Restent aussi, masqués, `build.js` et `config.js` : ils relaient vers `sources/` pour l'updater de la 2.17 et des versions précédentes, qui lit la version dans `./config.js` puis lance `./build.js` (le build les tient à jour, puis retire les fichiers de l'ancienne organisation).
 
-La première fois, le jeu est téléchargé dans le dossier GoofyTrack (fichiers ignorés par git), par [`polytrack.js`](sources/polytrack.js) :
+Les fichiers du jeu sont dans [`sources/game/`](sources/game/) : ceux de PolyTrack 0.6.3 (code, sons, modèles, pistes, images), avec les textes affichés renommés en GoofyTrack et le moteur physique appelé `goofytrack_physics`. Les préfixes des codes de piste (`PolyTrack1`, `PolyTrack2`) restent, pour que les pistes exportées se chargent toujours. [`build.js`](sources/build.js) les copie dans `resources/app`, puis y applique le mod.
 
-- l'application : [Electron](https://www.electronjs.org) 39.1.1, le moteur libre (licence MIT) dont est faite l'application de bureau de PolyTrack, depuis sa release officielle sur GitHub, vérifiée avec ses sommes SHA-256. `electron.exe` devient `GoofyTrack.exe`, avec l'icône et le nom de GoofyTrack ;
-- le jeu : les fichiers de PolyTrack 0.6.3, depuis la version web de Kodub (`app-polytrack.kodub.com/0.6.3/`). Chaque fichier est vérifié avec le SHA-256 de la version de bureau ([`polytrack_0.6.3.json`](sources/polytrack_0.6.3.json)). Les deux versions sont le même build à trois détails près, remis comme dans la version de bureau avant la vérification : la version web ne tourne que sur kodub.com, dit qu'elle est la version web, et son écran d'erreur propose « Recharger » au lieu de « Quitter ».
+La première fois, seul le moteur de l'application est téléchargé dans le dossier GoofyTrack (fichiers ignorés par git), par [`goofytrack_core.js`](sources/goofytrack_core.js) :  [Electron](https://www.electronjs.org) 39.1.1, le moteur libre (licence MIT) de l'application, depuis sa release officielle sur GitHub, vérifiée avec ses sommes SHA-256. `electron.exe` devient `GoofyTrack.exe`, avec l'icône et le nom de GoofyTrack. Les installations jusqu'à la 2.28 partaient d'une archive `resources/app.asar.original` : le build la supprime.
 
-Le dossier de l'application ([`sources/electron/`](sources/electron/main.js)) est le nôtre : fenêtre, plein écran (F11, Alt+Entrée), liens vers kodub.com ouverts dans le navigateur. L'application garde le nom « PolyTrack » pour Electron : vos sauvegardes (temps, pistes, réglages) restent celles de PolyTrack (`%APPDATA%\PolyTrack`).
-
-Un PolyTrack 0.6.3 déjà installé peut servir à la place du téléchargement ([`setup.js`](sources/setup.js)) : donné à `build.js`, ou trouvé tout seul à côté du dossier GoofyTrack, il est copié et `PolyTrack.exe` devient `GoofyTrack.exe`. Le dossier de PolyTrack n'est plus utilisé ensuite.
+Le dossier de l'application ([`sources/electron/`](sources/electron/main.js)) est le nôtre : fenêtre, plein écran (F11, Alt+Entrée), liens vers kodub.com ouverts dans le navigateur. L'application s'appelle « GoofyTrack » et garde ses sauvegardes (temps, pistes, réglages) dans son propre dossier, `%APPDATA%\GoofyTrack` (Mac : `~/Library/Application Support/GoofyTrack`). Au premier lancement, celles de `%APPDATA%\PolyTrack` (installations jusqu'à la 2.28) y sont copiées ; le dossier de PolyTrack n'est pas modifié.
 
 L'archive d'origine du jeu est gardée sous le nom `resources/app.asar.original` et décompressée dans `resources/app`, que le jeu charge à la place. Relancer le build reconstruit tout à partir de l'archive d'origine : c'est aussi ce qu'il faut faire après avoir modifié le code (jeu fermé).
 
@@ -167,15 +164,14 @@ node sources/update.js [--check] [--status] [--play] [--force]
 - Dossier cloné avec git : `git pull` (les derniers commits) avec vos identifiants git, refusé s'il y a des modifications locales.
 - Dossier téléchargé en ZIP : le code de la dernière release est copié par-dessus le dossier. Le dépôt est public : aucun token n'est demandé.
 - Sans connexion, le jeu se lance quand même (`--play`).
-- Venant d'une version où le mod était installé dans le dossier de PolyTrack : la mise à jour copie le jeu dans le dossier GoofyTrack la première fois (le dossier de PolyTrack est retrouvé ou demandé).
+- Venant d'une version où le mod était installé dans le dossier de PolyTrack : la mise à jour installe le jeu dans le dossier GoofyTrack la première fois, sans rien reprendre au dossier de PolyTrack.
 
 Pour les releases : le tag doit être `V` + `MOD_VERSION` de `sources/config.js` (`V2.7` pour `2.7`), c'est lui qui est comparé à la version installée. Lancez le build après avoir changé `MOD_VERSION` et avant de commiter : il recopie la version dans le relais `config.js` du haut du dossier, que l'updater de la 2.17 et des versions précédentes lit pour savoir s'il doit reconstruire le jeu.
 
 ## Compatibilité en ligne
 
-- **Classements officiels** : hors course, la physique n'est pas modifiée, vos temps en solo et en room restent comparables à ceux des autres joueurs. Les temps faits pendant une course (qualifications, formation, course) ne sont ni enregistrés ni envoyés.
-- **Pistes du mod** : leurs records vont au serveur GoofyTrack, jamais au classement officiel.
-- **Rooms** : le mod n'utilise plus les serveurs de PolyTrack pour le multijoueur, seulement pour les classements. Les joueurs sans le mod (ou avec un autre build) ne peuvent donc pas rejoindre une room GoofyTrack, et un joueur GoofyTrack ne peut pas rejoindre une room du jeu d'origine.
+- **Classements** : tous les classements, pistes officielles comprises, sont tenus par le serveur GoofyTrack. Le jeu n'envoie plus rien aux serveurs de PolyTrack, et les records faits avant la 2.29 sur les pistes officielles restent sur le classement de PolyTrack. Les temps faits pendant une course (qualifications, formation, course) ne sont ni enregistrés ni envoyés.
+- **Rooms** : le mod n'utilise pas les serveurs de PolyTrack pour le multijoueur. Les joueurs sans le mod (ou avec un autre build) ne peuvent donc pas rejoindre une room GoofyTrack, et un joueur GoofyTrack ne peut pas rejoindre une room du jeu d'origine.
 - **Jeu modifié** : le jeu d'origine refuse le multijoueur s'il détecte une physique ou des fichiers modifiés. Le mod lève ce blocage pour ses propres rooms : vous pouvez changer le jeu comme vous voulez, du moment que tous les joueurs installent le même build.
 
 ## Serveur multijoueur
@@ -197,7 +193,7 @@ Sur l'offre gratuite, le serveur s'endort après 15 minutes sans connexion et me
 
 ### Classements des circuits du mod
 
-Le serveur tient aussi les classements des pistes du mod ([`server/records.js`](sources/server/records.js)) : un record par joueur et par piste, son meilleur temps, avec le replay. Le jeu les interroge avec les mêmes requêtes que le classement officiel ; un record ne compte que s'il vient du même joueur que les précédents (signature tirée de son jeton PolyTrack).
+Le serveur tient aussi les classements, ceux des pistes du mod comme ceux des pistes officielles ([`server/records.js`](sources/server/records.js)) : un record par joueur et par piste, son meilleur temps, avec le replay. Le jeu les interroge avec les mêmes requêtes que le classement de PolyTrack ; un record ne compte que s'il vient du même joueur que les précédents (signature tirée de son jeton PolyTrack).
 
 Sur l'offre gratuite de Render, le disque est effacé à chaque redémarrage. Pour garder les records, le serveur les écrit dans un **Gist secret** de votre compte GitHub :
 
@@ -249,8 +245,9 @@ Tout est dans `sources/`, sauf `GoofyTrack Launcher.exe` et les fichiers masqué
 | Fichier | Rôle |
 |---|---|
 | `build.js` | Construction du jeu |
-| `polytrack.js`, `polytrack_0.6.3.json`, `electron/` | Première installation : téléchargement d'Electron (GitHub) et de PolyTrack 0.6.3 (version web de Kodub, fichiers vérifiés), notre application de bureau |
-| `setup.js`, `tools/rebrand_exe.ps1` | Première installation depuis un PolyTrack déjà installé : copie dans le dossier GoofyTrack ; `GoofyTrack.exe` (ou `GoofyTrack.app`) avec son icône et son nom ; sur Mac, nouvelle signature de l'app après chaque build |
+| `game/` | Les fichiers de base du jeu (issus de PolyTrack 0.6.3), que le build copie puis modifie |
+| `goofytrack_core.js`, `electron/` | Première installation : téléchargement d'Electron (GitHub) ; notre application de bureau |
+| `setup.js`, `tools/rebrand_exe.ps1` | `GoofyTrack.exe` (ou `GoofyTrack.app`) avec son icône et son nom ; sur Mac, nouvelle signature de l'app après chaque build |
 | `update.js` | Mises à jour automatiques |
 | `launcher/` | Les lanceurs : `GoofyTrack Launcher.exe` (son code `Launcher.cs` et sa compilation `build_launcher.js`) et, pour Mac, le menu `menu.js` que lance `GoofyTrack Launcher.command` |
 | `layout.js` | Le dossier GoofyTrack : fichiers masqués, relais pour les anciens updaters, rangement après la mise à jour depuis la 2.17 |
@@ -282,15 +279,15 @@ Tout est dans `sources/`, sauf `GoofyTrack Launcher.exe` et les fichiers masqué
 | `apex-theme.css` | Thème de l'interface |
 | `images/` | Icône du jeu (`goofytrack_icon.svg`, sa version `.ico` pour Windows et `.icns` pour Mac, faite à partir du `.ico` par `tools/make_icns.js`), icônes de l'environnement Riviera |
 | `goofytrack-logo.svg` | Logo du menu principal |
-| `audio/` | Musiques du jeu (« Vroum Vroum » et, dans le menu des courses, « WAITING », Teknah) |
+| `audio/` | Musiques du jeu, de Teknah (menus : « Vroum Vroum » et « GALACTIV » à tour de rôle ; « WAITING » au choix des pistes, « SPACING OUT » au garage, « EMPTY » à la Boutique, « RÉSULTATS » aux résultats) ; le lecteur « En cours » du menu : `apex-music.js` |
 | `tracks/` | Pistes du mod (catégorie Circuits) : liste, codes, miniatures, générateur du circuit de test |
 | `server/`, `render.yaml` (en haut du dépôt) | Serveur multijoueur (codes d'invitation, mise en relation, classements des pistes du mod, comptes, tournois chrono) et son déploiement sur Render |
 | `serve.js` | Développement : sert le jeu modé en http pour le tester dans un navigateur (`node sources/serve.js`, ou `node sources/serve.js "C:\chemin\vers\copie"`) |
 
 ## Licence
 
-Le code de ce dépôt est sous licence MIT (voir [`LICENSE`](LICENSE)). PolyTrack et ses contenus appartiennent à Kodub.
+Le code du mod est sous licence MIT (voir [`LICENSE`](LICENSE)). Les fichiers de [`sources/game/`](sources/game/) viennent de PolyTrack, qui appartient à Kodub, et sont distribués avec son accord ; ils ne sont pas sous licence MIT.
 
-La musique [`audio/goofytrack_music.mp3`](sources/audio/goofytrack_music.mp3) (« Vroum Vroum ») et [`audio/goofytrack_waiting.mp3`](sources/audio/goofytrack_waiting.mp3) (« WAITING ») sont de Teknah.
+Les musiques du dossier [`audio/`](sources/audio) (« Vroum Vroum », « GALACTIV », « WAITING », « SPACING OUT », « EMPTY », « RÉSULTATS ») et la pochette [`images/goofytrack_ost_cover.png`](sources/images/goofytrack_ost_cover.png) sont de Teknah / GoofyTrack.
 
 Le tracé du Circuit de Monaco ([`tools/monaco_gps.json`](sources/tools/monaco_gps.json)) vient de [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), sous licence MIT, Copyright (c) 2019-2025 Tomislav Bacinger.
